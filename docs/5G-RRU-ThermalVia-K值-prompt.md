@@ -95,7 +95,7 @@ Thermal Via 計算頁現在有一則「5G-RRU 目前所有 Thermal Via 元件共
 - 共用單元測試補：ok、缺塞孔材料 → fallback、skip → fallback、`_renamed_from` 查得到、via 面積 > 焊盤 → fallback、
   E-PAD 用 `Pad_L`/`Pad_W` fallback、`N/A` 當沒填。
 - 5G-RRU 測試：Thermal Via 元件有完整設計 → 用 K_eff；沒有 → 用 K_Via；非 Thermal Via 元件結果完全不變。
-- 用 AI-Thermal repo 的 `thermal_db_backup_2026-09-21.json` 比較改前改後：只有「有完整 via 設計」的元件結果會變，列出差異給使用者看。
+- 用資料庫備份（使用者本機「💾 備份資料庫」下載的檔；2026-12-02 起不放在 repo）比較改前改後：只有「有完整 via 設計」的元件結果會變，列出差異給使用者看。
 
 ## 驗收清單
 - [ ] `viaCalc.js`、`tests/via-calc.unit.test.js` 兩個 repo 逐字相同（`diff` 無輸出），兩邊單元測試全過。
