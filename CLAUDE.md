@@ -871,6 +871,13 @@ await dbAdapter.updateDoc('projects', docId, {
    離線時 `isSharePointMode()` 必須回報 **false**，否則存檔時 `tcpNormalizeSPImages` 會把標註圖片
    上傳到 SharePoint、並把 `sp:` 參照寫進本地離線檔，離線檔就再也看不到圖。離線時圖片一律維持 data URL。
 
+## 公司資料不進 repo ⚠️
+
+repo 是公開的，而且 GitHub Pages 部署整個 repo（`path: .`）→ 放進 repo 的檔案任何人都下載得到。
+**資料庫（`thermal_db*.json`，含備份與除錯用的複本）、規格書、機構圖不可以 commit**（`.gitignore` 已擋；
+2026-12-02 使用者決定：repo 維持公開，把公司資料移出 repo —— 原本的 `thermal_db_backup_2026-09-21.json`、`DB_bug/` 已刪除）。
+要用真實資料驗證時，請使用者提供備份檔、放在 repo 外面；測試一律用合成資料。移出 repo 不等於從 git 歷史消失。
+
 ## 軟體版本戳記是「自動」的，不要手改 ⚠️
 
 本工具有一套「使用者載入到舊版會被醒目橫幅提醒更新」的機制，版本號**完全由 CI 自動產生**，

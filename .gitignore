@@ -1,0 +1,5 @@
+# 公司資料不可進 repo（repo 公開、整個 repo 部署到 GitHub Pages）：資料庫、機構圖
+thermal_db*.json
+DB_bug/
+*.dwg
+*.dxf
