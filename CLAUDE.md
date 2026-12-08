@@ -15,10 +15,11 @@
   "pwr_library":     { ... },   // 共用
   "projects": {
     "<project_id>": {
-      // 5G-RRU 寫: meta, project_name, global_params, rf_data, digital_data, pwr_data,
+      // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線／熱管參數；本工具不讀、updateDoc 原樣保留）, rf_data, digital_data, pwr_data,
       //            layout3d（5G-RRU 3D 頁的調整：元件橫向位置／轉向、I/O、天線座、屏蔽罩設定、FDD 通道配對開關 pair、
       //                      鰭片截斷 cut；元件的調整以元件 _cid 為 key，所以元件改名不影響。本工具不讀不寫、updateDoc 原樣保留）,
-      //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數、外型、h、η、K_FIN；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留）
+      //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數、外型、h、η、K_FIN；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
+      //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front }）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
       //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize），永遠不寫
       //                     param_temp, param_temp_custom,
@@ -27,6 +28,8 @@
       //                     tcPlacement,
       //                     band（專案頻段 'FR1'／'FR2'，Tab1 新增專案時選、條件表左邊可改；沒有 key＝FR1；
       //                           FR2 不寫 param_backoff*／param_duplex*，見「專案頻段 FR1／FR2」）
+      //                           ⚠ 5G-RRU **讀**它來分路（'FR2' → 5G-RRU 切成 FR2 專用的參數控制台與計算：疊板＋雙面散熱）；
+      //                           它一般存檔不寫，只有「複製專案」「匯出專案」原樣帶過去
       //                     pcb_thickness（PCB 板厚 mm：{ RF, Digital, PWR }，Tab1 三個分類標題列的下拉；沒有 key＝沒設定；
       //                           **PCB 板厚的主要來源**：Thermal Via 頁、5G-RRU 的 Thermal Via 元件板厚、熱網路工具匯入都讀它；
       //                           沒設定的分類才退回 5G-RRU 的 t_PCB，見「PCB 板厚」）
@@ -637,8 +640,10 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
   `saveAllTabs` **不寫** `param_backoff`／`param_duplex`／`param_backoff_rt`／`param_duplex_rt`（不捏造 `'TDD 75%'`）。
   原本填過的值**留在資料庫不刪** → 切回 FR1 會再顯示；「不適用」格的 tooltip 寫出保留的值。
 - Backoff／Duplex 只是記錄的條件、**不參與 Pd 加總**（`catPower` 只看 `Power(W)`／`Power_RT(W)`），所以切換頻段不會改變任何數字。
-  5G-RRU 不讀 `band`、也不讀 `param_backoff*`／`param_duplex*`（它的 `updateDoc` merge 原樣保留這個 key）；
-  它的「複製專案」不帶本工具的欄位 → 複本沒有 `band`＝FR1。
+  5G-RRU 不讀 `param_backoff*`／`param_duplex*`（它的 `updateDoc` merge 原樣保留）。
+- ⚠ **5G-RRU 讀 `band` 來分路**（2026-12 使用者決定）：`'FR2'` → 5G-RRU 切成 FR2 專用的參數控制台與計算（RF／Digital 上下疊板、
+  前蓋＋後殼雙面散熱、天線前方塑膠天線罩），其他值照 FR1。**所以在這裡改頻段會改變 5G-RRU 的計算方式**（它切回分頁就會重新載入／切換）。
+  5G-RRU 一般存檔不寫 `band`；它的「複製專案」「匯出專案」把 `band` 原樣帶過去（複本保持同一個頻段）。細節見 5G-RRU 的 `docs/FR2-PLAN.md`。
 - 不認得的值（例：手動寫進 `'FR3'`）→ 下拉補「FR3（未知值）」照原字顯示、行為照 FR1、存檔原樣寫回，不靜默改掉。
 - 契約測試：`tests/fr-band.test.js`。
 
