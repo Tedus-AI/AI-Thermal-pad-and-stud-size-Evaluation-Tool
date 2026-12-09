@@ -1494,6 +1494,15 @@
     border-radius: 3px; font-size: 0.68rem; padding: 0 5px; cursor: pointer;
   }
   .sg-meas-apply:hover:not(:disabled) { background: #ccfbf1; }
+  /* 套用過（估值＝實測值）：只留一個短標記 */
+  .sg-meas-ref.is-applied { background: transparent; border-color: transparent; padding: 1px 0; font-weight: 600; cursor: help; }
+  /* 版面：有實測小標的列，每一格底部保留同一條空間（小標絕對定位在裡面）→ 高溫、常溫與同列其他欄的輸入框同一高度。
+     小標放不下這一欄時往右伸到旁邊那一格的保留空間（那一條是空的；同一列兩個小標時各自都放得下），不撐寬欄位。 */
+  .sg-comp-list-table tbody tr.sg-has-meas > td { padding-bottom: 24px !important; }
+  .sg-comp-list-table td.sg-pd-cell { position: relative; }
+  .sg-meas-slot { position: absolute; left: 4px; bottom: 3px; z-index: 1; }
+  .sg-meas-slot:empty { display: none; }
+  .sg-meas-slot .sg-meas-ref { margin-top: 0; }
   /* 規格書欄：上傳／下載／刪除／上傳時間 四顆 icon */
   .sg-spec-cell { white-space: nowrap; text-align: center; }
   .sg-spec-btns { display: inline-flex; gap: 3px; align-items: center; }
@@ -9080,7 +9089,7 @@ async function sgOnProjectChange() {
 }
 
 /* ---- Render existing project components (editable) ---- */
-const SG_TYPE_OPTIONS = ['Final PA','Driver','Pre-driver','CR','filter','DC-DC','LDO','Power Modules','HOTSWAP','Power MOSFET','CLK IC','eMMC','DDR','CPU','Baseband Processor','CLK buffer','Ethernet Transceiver','retimer','SFP','GPS module','其他'];
+const SG_TYPE_OPTIONS = ['Final PA','Driver','Pre-driver','CR','filter','BFIC','UDC','BFIC-Driver','Synthesizer','DC-DC','LDO','Power Modules','HOTSWAP','Power MOSFET','CLK IC','eMMC','DDR','CPU','Baseband Processor','CLK buffer','Ethernet Transceiver','retimer','SFP','GPS module','其他'];
 
 const SG_CAT_MAP = {
   RF:      { field: 'rf_data',      label: 'RF 射頻元件',     css: 'rf',      icon: CAT_ICONS.rf, collection: 'rf_library' },
@@ -9369,27 +9378,16 @@ function sgRenderProjectComponents() {
       const pwCell = (fieldName, val) => refLocked
         ? `<span class="sg-locked-val" title="瓦數已鎖定，請先按「解除參照」">${escapeHtml(String(val ?? ''))}</span>`
         : `<input class="sg-cell-input" type="number" step="any" value="${escapeAttr(val ?? '')}" data-cat="${c}" data-idx="${i}" data-field="${fieldName}" onchange="sgOnCompEdit(this)">`;
-      // 實測 Pd（來自同專案「模擬與實測驗證」頁；不覆寫估值，僅參照＋一鍵套用）
-      const meas = sgMeasuredPd(c, comp.Component);   // { value, source:'hot'|'rt' } 或 null
-      const measBadge = (cond) => {
-        if (!meas) return '';
-        const isBoth = meas.source === 'both';
-        // both（常溫同高溫）：只在高溫欄顯示一個合併小標；hot/rt：各自欄位
-        if (isBoth ? cond !== 'hot' : meas.source !== cond) return '';
-        const label = '🎯 實測 ' + escapeHtml(String(meas.value)) + ' W' + (isBoth ? '（常溫=高溫）' : '');
-        const applyArg = isBoth ? 'both' : (cond === 'rt' ? 'Power_RT(W)' : 'Power(W)');
-        const applyTxt = isBoth ? '↧ 套用(高溫+常溫)' : '↧ 套用';
-        const applyBtn = refLocked ? '' :
-          ` <button class="sg-meas-apply" onclick="sgApplyMeasured('${c}',${i},'${applyArg}')" title="套用實測值為估值">${applyTxt}</button>`;
-        return `<div class="sg-meas-ref" title="來自「模擬與實測驗證」頁的實測值">${label}${applyBtn}</div>`;
-      };
-      html += `<tr>
+      // 實測 Pd（來自同專案「模擬與實測驗證」頁；不覆寫估值，僅參照＋一鍵套用）→ sgMeasHtml
+      const measHot = sgMeasHtml(comp, c, i, 'hot', refLocked);
+      const measRt = sgMeasHtml(comp, c, i, 'rt', refLocked);
+      html += `<tr${(measHot || measRt) ? ' class="sg-has-meas"' : ''}>
         <td class="sg-edit-cell"><input class="sg-cell-input comp-name" type="text" value="${escapeHtml(comp.Component || '')}" data-cat="${c}" data-idx="${i}" data-field="Component" onchange="sgOnCompEdit(this)">${refBadge}</td>
         <td class="sg-edit-cell"><div class="sg-type-cell"><select data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnTypeChange(this)"><option value="">--</option>${SG_TYPE_OPTIONS.map(o => `<option value="${o}"${selectVal === o ? ' selected' : ''}>${o}</option>`).join('')}</select><input type="text" class="sg-type-custom${customVisible}" value="${escapeHtml(customVal)}" placeholder="自訂類型" data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnCompEdit(this)"></div></td>
         <td class="sg-edit-cell sg-qty-col"><input class="sg-cell-input" type="number" min="0" value="${escapeAttr(comp.Qty ?? 1)}" data-cat="${c}" data-idx="${i}" data-field="Qty" onchange="sgOnCompEdit(this)"></td>
         <td class="sg-edit-cell sg-limit-col"><input class="sg-cell-input${CompMerge.limitSuspect(comp) ? ' sg-suspect' : ''}" type="number" step="any" min="0" value="${escapeAttr(comp['Limit(C)'] ?? '')}" placeholder="—" title="元件允許的最高運作溫度（datasheet）。下方小下拉是「限溫對象」：這個溫度指的是 Tj（晶片接面）還是 Tc（外殼）。5G-RRU 以此算裕度：允許溫升 = 限溫 − 內部溫降 − 局部環溫（以 Tc 判定時內部溫降不含 Rjc）" data-cat="${c}" data-idx="${i}" data-field="Limit(C)" onchange="sgOnCompEdit(this)"><div class="sg-lim-extra">${sgLimitExtraHtml(comp, c, i)}</div></td>
-        <td class="sg-edit-cell">${pwCell('Power(W)', comp['Power(W)'])}${measBadge('hot')}</td>
-        <td class="sg-edit-cell">${pwCell('Power_RT(W)', comp['Power_RT(W)'])}${measBadge('rt')}</td>
+        <td class="sg-edit-cell sg-pd-cell">${pwCell('Power(W)', comp['Power(W)'])}<div class="sg-meas-slot" data-cond="hot">${measHot}</div></td>
+        <td class="sg-edit-cell sg-pd-cell">${pwCell('Power_RT(W)', comp['Power_RT(W)'])}<div class="sg-meas-slot" data-cond="rt">${measRt}</div></td>
         <td class="sg-edit-cell sg-rth-cell">${rthCell}</td>
         <td class="sg-edit-cell"><div class="sg-tv-cell"><select onchange="sgOnTvChange(this)" data-cat="${c}" data-idx="${i}" data-field="TV_ID_mil"><option value="自行輸入"${comp.TV_ID_mil !== 'N/A' ? ' selected' : ''}>自行輸入</option><option value="N/A"${comp.TV_ID_mil === 'N/A' ? ' selected' : ''}>N/A</option></select><input type="number" step="any" min="0" class="sg-tv-input${comp.TV_ID_mil === 'N/A' ? ' hidden' : ''}" value="${escapeAttr(comp.TV_ID_mil && comp.TV_ID_mil !== 'N/A' ? comp.TV_ID_mil : '')}" data-cat="${c}" data-idx="${i}" data-field="TV_ID_mil" onchange="sgOnCompEdit(this)"></div></td>
         <td class="sg-edit-cell"><div class="sg-tv-cell"><select onchange="sgOnTvChange(this)" data-cat="${c}" data-idx="${i}" data-field="TV_Qty"><option value="自行輸入"${comp.TV_Qty !== 'N/A' ? ' selected' : ''}>自行輸入</option><option value="N/A"${comp.TV_Qty === 'N/A' ? ' selected' : ''}>N/A</option></select><input type="number" min="0" class="sg-tv-input${comp.TV_Qty === 'N/A' ? ' hidden' : ''}" value="${escapeAttr(comp.TV_Qty && comp.TV_Qty !== 'N/A' ? comp.TV_Qty : '')}" data-cat="${c}" data-idx="${i}" data-field="TV_Qty" onchange="sgOnCompEdit(this)"></div></td>
@@ -9598,10 +9596,13 @@ function sgOnCompEdit(el) {
   if (SG_SHARED_NUM_FIELDS.includes(field) && (val === '' || val === null || (typeof val === 'number' && isNaN(val)))) {
     delete sgProjectData[fieldKey][idx][field];
     if (field === 'Limit(C)') sgRefreshLimitCell(cat, idx, el);
+    if (field === 'Power(W)') sgRefreshMeasCells(cat, idx, el);
     return;
   }
 
   sgProjectData[fieldKey][idx][field] = val;
+  // 實測小標看「估值＝實測值」與名稱 → Pd、名稱改了就地更新（「✓ 已套用實測值」↔「↧ 套用」）
+  if (field === 'Power(W)' || field === 'Power_RT(W)' || field === 'Component') sgRefreshMeasCells(cat, idx, el);
   // TH Via 內徑／Qty 決定元件會不會列進 Thermal Via 頁 → 分頁徽章的數字跟著更新（不重繪任何表格）
   if ((field === 'TV_ID_mil' || field === 'TV_Qty' || field === 'Component') && typeof viaUpdateBadge === 'function') viaUpdateBadge();
   // 限溫對象的自動判定看類型與名稱、疑似範例值看限溫 → 這三欄改了就地更新限溫欄（不整表重繪）
@@ -11896,6 +11897,55 @@ function sgMeasuredPd(catKey, componentName) {
   if (isNaN(m)) return null;
   const source = item.pd_source === 'rt' ? 'rt' : item.pd_source === 'both' ? 'both' : 'hot';
   return { value: item.pd_meas, source };
+}
+
+/* Tab1 高溫／常溫 Pd 欄底下的實測小標（cond：'hot'＝Power(W)、'rt'＝Power_RT(W)）。
+   - 該欄估值＝實測值（數值比對，不另存標記）→ 短短的「✓ 已套用實測值」；之後改成別的值，就地換回「套用」鈕。
+   - 還沒套用 → 「🎯 實測 X W ↧ 套用」；source='both'（常溫＝高溫）且兩欄都還沒套用 → 高溫欄一個合併的
+     「↧ 套用(高溫+常溫)」，只套了其中一欄 → 另一欄各自的「↧ 套用」。
+   - 參照鎖定的元件不給套用鈕（瓦數要先解除參照）。
+   版面：有小標的列整列加 sg-has-meas → 每一格底部保留同一條空間，小標以絕對定位放在那一條裡，
+   高溫、常溫與同一列其他欄的輸入框維持同一高度（原本小標排在輸入框下面，把高溫欄撐高 → 兩欄一高一低）。 */
+function sgMeasApplied(comp, field, meas) {
+  const v = parseFloat(comp && comp[field]);
+  return isFinite(v) && v === parseFloat(meas.value);
+}
+function sgMeasHtml(comp, c, i, cond, refLocked) {
+  const meas = sgMeasuredPd(c, comp && comp.Component);
+  if (!meas) return '';
+  const isBoth = meas.source === 'both';
+  if (!isBoth && meas.source !== cond) return '';
+  const field = cond === 'rt' ? 'Power_RT(W)' : 'Power(W)';
+  const condTxt = cond === 'rt' ? '常溫' : '高溫';
+  const val = String(meas.value);
+  if (sgMeasApplied(comp, field, meas)) {
+    const tip = '實測 ' + val + ' W（來自「模擬與實測驗證」頁）已套用為' + condTxt + '估值' +
+                (isBoth ? '（常溫與高溫用同一個實測值）' : '') + '\n改成別的值時，這裡會再出現「套用」鈕';
+    return `<div class="sg-meas-ref is-applied" title="${escapeAttr(tip)}">✓ 已套用實測值</div>`;
+  }
+  let applyArg = field, applyTxt = '↧ 套用';
+  if (isBoth && !sgMeasApplied(comp, cond === 'rt' ? 'Power(W)' : 'Power_RT(W)', meas)) {
+    if (cond === 'rt') return '';           // 兩欄都還沒套用：合併小標只放在高溫欄
+    applyArg = 'both'; applyTxt = '↧ 套用(高溫+常溫)';
+  }
+  const tip = '來自「模擬與實測驗證」頁的實測值' + (isBoth ? '（常溫與高溫用同一個實測值）' : '');
+  const applyBtn = refLocked ? '' :
+    ` <button class="sg-meas-apply" onclick="sgApplyMeasured('${c}',${i},'${applyArg}')" title="套用實測值為估值">${applyTxt}</button>`;
+  return `<div class="sg-meas-ref" title="${escapeAttr(tip)}">🎯 實測 ${escapeHtml(val)} W${applyBtn}</div>`;
+}
+/* 改了 Pd 或名稱 → 就地更新同一列的兩個實測小標（不整表重繪，UX 慣例 1） */
+function sgRefreshMeasCells(cat, idx, el) {
+  const tr = el && el.closest ? el.closest('tr') : null;
+  const comp = sgProjectData?.[SG_CAT_MAP[cat]?.field]?.[idx];
+  if (!tr || !comp) return;
+  const locked = sgRefLocked(comp);
+  let any = false;
+  tr.querySelectorAll('.sg-meas-slot').forEach(s => {
+    const h = sgMeasHtml(comp, cat, idx, s.dataset.cond, locked);
+    s.innerHTML = h;
+    if (h) any = true;
+  });
+  tr.classList.toggle('sg-has-meas', any);
 }
 
 /* 一鍵套用：把實測值帶入對應的 Pd 估值欄（保留原欄位語意，不動其他資料）。 */

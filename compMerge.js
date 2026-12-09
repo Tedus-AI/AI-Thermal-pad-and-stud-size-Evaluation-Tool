@@ -355,7 +355,8 @@
        2. 沒有類型、或類型不在下面兩張清單 → 沿用舊規則：PWR 類、名稱含 DDR 或 SFP → Tc，其餘 Tj
      cat 接受 'pwr'／'PWR'／'pwr_data'（兩個工具的分類寫法不同）。回傳 { ref, auto, why }。 */
   var LIMIT_REF_TC_TYPES = ['DDR', 'eMMC', 'SFP', 'GPS module', 'Power Modules', 'filter', 'CR'];
-  var LIMIT_REF_TJ_TYPES = ['Final PA', 'Driver', 'Pre-driver', 'DC-DC', 'LDO', 'HOTSWAP', 'Power MOSFET',
+  var LIMIT_REF_TJ_TYPES = ['Final PA', 'Driver', 'Pre-driver', 'BFIC', 'UDC', 'BFIC-Driver', 'Synthesizer',
+    'DC-DC', 'LDO', 'HOTSWAP', 'Power MOSFET',
     'CLK IC', 'CPU', 'Baseband Processor', 'CLK buffer', 'Ethernet Transceiver', 'retimer'];
   function limitRef(c, cat) {
     var v = c && c.Limit_Ref;

@@ -249,6 +249,9 @@ const BASE = {
        ref({ Component: 'U1', Type: 'SFP' }, 'digital') === 'Tc·類型 SFP' && ref({ Component: 'M', Type: 'DDR' }, 'digital') === 'Tc·類型 DDR' &&
        ref({ Component: 'F', Type: 'filter' }, 'rf') === 'Tc·類型 filter' && ref({ Component: 'Buck', Type: 'DC-DC' }, 'pwr') === 'Tj·類型 DC-DC' &&
        ref({ Component: 'SoC', Type: 'CPU' }, 'DIGITAL') === 'Tj·類型 CPU');
+    ok('毫米波（FR2）的 BFIC／UDC／BFIC-Driver／Synthesizer 是 IC → Tj（即使在 PWR 類）',
+       ['BFIC', 'UDC', 'BFIC-Driver', 'Synthesizer'].every(t => ref({ Component: 'U1', Type: t }, 'pwr') === 'Tj·類型 ' + t &&
+                                                               ref({ Component: 'U1', Type: t }, 'rf') === 'Tj·類型 ' + t));
     ok('沒有類型 → 舊規則：PWR 類、名稱含 DDR 或 SFP → Tc，其餘 Tj（兩個工具的分類寫法都認得）',
        ref({ Component: 'Power Mod' }, 'pwr') === 'Tc·PWR 類' && ref({ Component: 'Power Mod' }, 'PWR') === 'Tc·PWR 類' &&
        ref({ Component: 'Power Mod' }, 'pwr_data') === 'Tc·PWR 類' && ref({ Component: '16G DDR' }, 'digital') === 'Tc·名稱含 DDR' &&
