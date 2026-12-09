@@ -165,7 +165,7 @@ materials:[{ id, vendor, model, tim_type, type_label, family:'Pad'|'Putty'|'Grea
   不靜默改掉）。改限溫、類型、名稱時 `sgRefreshLimitCell` **就地**更新那一格與上方橫幅（不整表重繪，UX 慣例 1）。
 - **單一事實來源 `CompMerge.limitRef(comp, cat)`**（兩邊逐字相同的 `compMerge.js`）：有填照填的；沒填 →
   先看本工具的元件類型（`DDR`／`eMMC`／`SFP`／`GPS module`／`Power Modules`／`filter`／`CR` → Tc；
-  PA、DC-DC、LDO、CPU 等 IC 類型 → Tj），沒有類型才用舊規則（PWR 類、名稱含 DDR 或 SFP → Tc，其餘 Tj）。
+  PA、毫米波的 BFIC／UDC／BFIC-Driver／Synthesizer、DC-DC、LDO、CPU 等 IC 類型 → Tj），沒有類型才用舊規則（PWR 類、名稱含 DDR 或 SFP → Tc，其餘 Tj）。
   ⚠ 所以**改元件類型會改變 5G-RRU 的判定溫度**（只在沒指定 `Limit_Ref` 時）。
 - 5G-RRU 端：內部溫降＝從判定溫度的位置到散熱器，**Tc 不含 Rjc**；允許溫升、裕度、溫升組成因此一致。
   備份真實資料的體積與瓶頸完全不變（Tc 類元件 Rjc 都是 0）。
@@ -177,6 +177,22 @@ materials:[{ id, vendor, model, tim_type, type_label, family:'Pad'|'Putty'|'Grea
   （屬於這顆料本身）；Excel 匯出在限溫後面多一欄「限溫對象」。三方合併：`Limit(C)`＋`Limit_Ref` 綁成一組。
 - 契約測試：`tests/limit-ref.test.js`；規則本身在共用的 `tests/comp-merge.unit.test.js` [M]／[N]。
   5G-RRU 端的計算與畫面見它的 CLAUDE.md「限溫對象」一節。
+
+#### Tab1 Pd 欄的實測小標（`sgMeasHtml`）：套用後只留「✓ 已套用實測值」
+
+Pd@55°C／Pd@25°C 底下的小標來自同專案「模擬與實測驗證」頁的實測 Pd（`validation_data[分類][].pd_meas`／`pd_source`），
+不覆寫估值，只給一鍵套用（`sgApplyMeasured`）。2026-12 使用者要求：
+
+- **套用過 → 只留短短的「✓ 已套用實測值」**（`.sg-meas-ref.is-applied`，tooltip 寫出實測值與來源）。判斷是**數值比對**
+  （該欄估值＝實測值，`sgMeasApplied`），**不另存標記**（不新增元件欄位 → 不必動兩邊的 carry 白名單）。之後改成別的值 → 就地換回「↧ 套用」。
+- `pd_source = 'both'`（常溫＝高溫）：兩欄都還沒套用 → 高溫欄一個合併的「↧ 套用(高溫+常溫)」；只套了其中一欄 → 另一欄各自的「↧ 套用」；
+  兩欄都套用 → 兩格各一個標記。參照鎖定（`sgRefLocked`）的元件不給套用鈕。
+- **版面：兩格不可再一高一低**。原本小標排在高溫欄輸入框下面，把那一格撐高，中間對齊後高溫、常溫兩個輸入框差 13px。
+  現在有小標的列整列加 `tr.sg-has-meas`：**每一格底部保留同一條空間**（`padding-bottom: 24px`），小標絕對定位在那一條裡
+  （`.sg-meas-slot`；放不下這一欄時往右伸到旁邊那一格的保留空間，不撐寬欄位）→ 同一列所有輸入框維持同一高度，列也比原本矮（約 55px，原本 58px）。
+  沒有實測值的列照舊 36px。
+- 改 Pd（含清空）、改名稱 → `sgOnCompEdit` 呼叫 `sgRefreshMeasCells` 就地更新同一列的兩個小標與 `sg-has-meas`（不整表重繪）。
+- 契約測試：`tests/meas-applied.test.js`（含元件類型新增的 BFIC／UDC／BFIC-Driver／Synthesizer）。
 
 ##### ⚠ 不捏造 5G-RRU 專屬欄位（`sgMakeComp`）
 
