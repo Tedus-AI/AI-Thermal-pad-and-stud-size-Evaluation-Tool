@@ -18,8 +18,8 @@
       // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線／熱管參數；本工具不讀、updateDoc 原樣保留）, rf_data, digital_data, pwr_data,
       //            layout3d（5G-RRU 3D 頁的調整：元件橫向位置／轉向、I/O、天線座、屏蔽罩設定、FDD 通道配對開關 pair、
       //                      鰭片截斷 cut；元件的調整以元件 _cid 為 key，所以元件改名不影響。本工具不讀不寫、updateDoc 原樣保留）,
-      //            layout3d_fr2（5G-RRU FR2 專案的 3D 頁調整：BF IC 排法設定 bf、BF IC 高度改成自己填 hgtFree（以元件 _cid 為 key）。
-      //                          本工具不讀不寫、updateDoc 原樣保留）,
+      //            layout3d_fr2（5G-RRU FR2 專案的 3D 頁調整：BF IC 排法設定 bf、BF IC 高度改成自己填 hgtFree、
+      //                          元件橫向位置 posW／轉向 turn（3D 頁拖曳；以元件 _cid 為 key）。本工具不讀不寫、updateDoc 原樣保留）,
       //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數、外型、h、η、K_FIN；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
       //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front }）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
