@@ -15,7 +15,8 @@
   "pwr_library":     { ... },   // 共用
   "projects": {
     "<project_id>": {
-      // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線／熱管參數＋每片板子的熱往哪一面 fr2_rf_sink／fr2_dg_sink／fr2_pw_sink；
+      // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線／熱管參數＋每片板子的熱往哪一面 fr2_rf_sink／fr2_dg_sink／fr2_pw_sink＋
+      //            整機架構 fr2_arch（雙面／單面散熱 × 疊板／平對接）＋前蓋材質 fr2_front_mat＋板子位置 fr2_dg_x…／fr2_pw_mode（分板／合板）…＋兩面各自的鰭片 fr2_rear_*／fr2_front_*；
       //            本工具不讀、updateDoc 原樣保留）, rf_data, digital_data, pwr_data,
       //            layout3d（5G-RRU 3D 頁的調整：元件橫向位置／轉向、I/O、天線座、屏蔽罩設定、FDD 通道配對開關 pair、
       //                      鰭片截斷 cut；元件的調整以元件 _cid 為 key，所以元件改名不影響。本工具不讀不寫、updateDoc 原樣保留）,
@@ -23,7 +24,7 @@
       //                          元件橫向位置 posW／轉向 turn（3D 頁拖曳）、元件改走另一面散熱器 sink（5G-RRU 元件表的「走哪一面」）；
       //                          以元件 _cid 為 key。本工具不讀不寫、updateDoc 原樣保留）,
       //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數、外型、h、η、K_FIN；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
-      //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front }）
+      //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front }，兩面的鰭片規格（製程、air gap、厚度）在 rear／front 裡）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
       //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize），永遠不寫
       //                     param_temp, param_temp_custom,
@@ -662,7 +663,8 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
 - Backoff／Duplex 只是記錄的條件、**不參與 Pd 加總**（`catPower` 只看 `Power(W)`／`Power_RT(W)`），所以切換頻段不會改變任何數字。
   5G-RRU 不讀 `param_backoff*`／`param_duplex*`（它的 `updateDoc` merge 原樣保留）。
 - ⚠ **5G-RRU 讀 `band` 來分路**（2026-12 使用者決定）：`'FR2'` → 5G-RRU 切成 FR2 專用的參數控制台與計算（實際疊構：上蓋＝前蓋 → RF 板 →
-  Digital＋PWR 板（同一水平）→ 下方 heatsink＝後殼；前蓋＋後殼雙面散熱、天線前方塑膠天線罩；每片板子的熱往哪一面在 5G-RRU 的參數控制台設定，
+  Digital＋PWR 板（同一水平）→ 下方 heatsink＝後殼；也可以 RF ↔ Digital 平對接、PWR 跟 Digital 合板（合板時 PWR 分類的元件放在 Digital 板上）；前蓋＋後殼雙面散熱
+  （兩面各自的鰭片製程／air gap）或單面散熱（熱全部往後殼、前蓋是塑膠罩或不散熱的金屬蓋）、天線前方塑膠天線罩；每片板子的熱往哪一面在 5G-RRU 的參數控制台設定，
   個別元件在 5G-RRU 元件表的「走哪一面」改 —— **只存在 5G-RRU 的專案資料，不寫進本工具的元件規格**），其他值照 FR1。**所以在這裡改頻段會改變 5G-RRU 的計算方式**（它切回分頁就會重新載入／切換）。
   5G-RRU 一般存檔不寫 `band`；它的「複製專案」「匯出專案」把 `band` 原樣帶過去（複本保持同一個頻段）。細節見 5G-RRU 的 `docs/FR2-PLAN.md`。
 - ⚠ **5G-RRU 讀元件類型 `BFIC`**（FR2 專案的 RF 類）：類型是 BFIC 的元件（一列、數量＝顆數）在 5G-RRU 跟著天線陣列排成格子
