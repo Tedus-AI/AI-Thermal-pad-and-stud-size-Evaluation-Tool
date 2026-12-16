@@ -18,10 +18,12 @@
       // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線／熱管參數＋每片板子的熱往哪一面 fr2_rf_sink／fr2_dg_sink／fr2_pw_sink＋
       //            整機架構 fr2_arch（雙面／單面散熱 × 疊板／平對接）＋前蓋材質 fr2_front_mat＋板子位置 fr2_dg_x…／fr2_pw_mode（分板／合板）…＋兩面各自的鰭片與安全係數 fr2_rear_*／fr2_front_*（tech、gap、fin_t、draft、margin）；
       //            鰭片禁長區域 fin_ko／fin_ko_pct（FR1）、fr2_rear_ko／fr2_front_ko＋_pct（FR2）：I/O 處、手把、對鎖結構讓鰭片長不滿；
+      //            FR2 天線陣列（天線禁置區）跟著 BF IC 推算：fr2_ant_pitch（單元間距）、fr2_ant_dummy（外圈 dummy 圈數）、fr2_ant_edge（板邊）、fr2_ant_manual（改手填才 true）；
+      //            推算時 fr2_ant_L／W 是推導值；
       //            本工具不讀、updateDoc 原樣保留）, rf_data, digital_data, pwr_data,
       //            layout3d（5G-RRU 3D 頁的調整：元件橫向位置／轉向、I/O、天線座、屏蔽罩設定、FDD 通道配對開關 pair、
       //                      鰭片截斷 cut；元件的調整以元件 _cid 為 key，所以元件改名不影響。本工具不讀不寫、updateDoc 原樣保留）,
-      //            layout3d_fr2（5G-RRU FR2 專案的 3D 頁調整：BF IC 排法設定 bf（分組：H／V 極化各一半，左右或上下；本體轉 90°、列距／行距；整組位置不存這裡＝天線陣列偏移 global_params.fr2_ant_dx／dz，BF IC 跟著陣列）、
+      //            layout3d_fr2（5G-RRU FR2 專案的 3D 頁調整：BF IC 排法設定 bf（分組：H／V 極化各一半，左右或上下；本體轉 90°、列距／行距、兩組中間多空幾排天線單元 gapK；整組位置不存這裡＝天線陣列偏移 global_params.fr2_ant_dx／dz，BF IC 跟著陣列）、
       //                          BF IC 高度改成自己填 hgtFree、元件橫向位置 posW／轉向 turn（3D 頁拖曳）、一列多顆時每顆在 3D 的長度位置 posL（只改 3D）、元件改走另一面散熱器 sink（5G-RRU 元件表的「走哪一面」）；
       //                          以元件 _cid 為 key。本工具不讀不寫、updateDoc 原樣保留）,
       //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數、外型、h、η、K_FIN、有效鰭片長涵蓋率 fin_cover；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
@@ -673,6 +675,8 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
   **類型選錯（例：選成 UDC）就不會這樣排**；`BFIC-Driver` 是另一顆料、不算 BF IC。排法設定存在 5G-RRU 的 `layout3d_fr2`（本工具原樣保留）。
   BF IC 分成兩列（H、V 各一列）時，5G-RRU **照元件清單的順序**分：第一列拿左／上那一組、第二列拿右／下那一組，高度各自算（名稱裡的 H／V 不影響；
   哪一半是 H 在 5G-RRU 不指定）。BF IC 的轉向、列距／行距、整組離 RF 板邊也在 5G-RRU 的 3D 頁調（整組位置＝天線陣列一起移：改的是 5G-RRU 參數控制台的陣列偏移，塑膠窗跟著移）。
+  **一顆 BF IC 帶一塊子陣列**（2026-12）：5G-RRU 的天線陣列（天線禁置區）由 BF IC 的**數量**與排法推算（每顆的子陣列 × 天線單元間距＋H／V 兩組中間多空的排數＋外圈 dummy＋板邊），
+  所以**這裡改 BF IC 的數量，5G-RRU 的天線陣列、前蓋塑膠窗、前蓋鰭片都會跟著變**（5G-RRU 參數控制台按 ✂ 才改回手填陣列）。
 - ⚠ **一列多顆的元件（例：DDR 數量 2）的元件相對高度在 5G-RRU 只有一個**（溫度照它算，建議填最高那顆）；5G-RRU 的 3D 頁可以逐顆擺長度位置（`layout3d_fr2.posL`，只改 3D）。
 - 不認得的值（例：手動寫進 `'FR3'`）→ 下拉補「FR3（未知值）」照原字顯示、行為照 FR1、存檔原樣寫回，不靜默改掉。
 - 契約測試：`tests/fr-band.test.js`。
