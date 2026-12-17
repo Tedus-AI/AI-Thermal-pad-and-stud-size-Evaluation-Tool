@@ -247,11 +247,12 @@ const PROJ = () => ({
   });
   ok('K_eff／R_th 與 viaCalc 一致（13.11 W/m·K、1.665 °C/W）', calc.tiles[0].startsWith(String(Number(calc.exp.keff.toFixed(2)))) && calc.tiles[1].startsWith(String(Number(calc.exp.rth.toFixed(3)))), calc.tiles);
   ok('穿板溫降 = 3.2 W × R_th', calc.out.includes('3.2 W × ' + Number(calc.exp.rth.toFixed(3)) + ' °C/W ≈ ' + Number((3.2 * calc.exp.rth).toFixed(2)) + ' °C'), calc.out);
-  // 5G-RRU 實際行為（兩邊都走 ViaCalc.keffForComp）：完整設計 → 用 K_eff 取代通用值 K_Via，R_int = t_PCB ÷ (K_eff × A_pad)
-  const rri = 1.6 / (calc.exp.keff * 73.96) * 1000;
-  ok('5G-RRU 說明照實際行為：會用這個 K_eff、取代通用值 K_Via = 30、R_int 算式與數字（t_PCB 1.6）',
+  // 5G-RRU 實際行為（兩邊都走 ViaCalc.keffForComp）：完整設計 → 用 K_eff 取代通用值 K_Via，R_int = 板厚 ÷ (K_eff × A_pad)；
+  // 板厚一律取 EE/RF/PWR 頁的分類板厚（使用者 2026-12：5G-RRU 沒有 t_PCB 退路）→ 這個分類沒設定 → 說明寫 5G-RRU 會擋下計算、不拿 t_PCB 算數字
+  ok('5G-RRU 說明照實際行為：會用這個 K_eff、取代通用值 K_Via = 30、R_int 算式；Digital 板厚沒設定 → 寫 5G-RRU 會擋下計算（不拿 t_PCB 1.6 算）',
     /5G-RRU 會用這個 Keff = 13\.11 W\/m·K/.test(calc.out) && /取代通用值 K_Via = 30 W\/m·K（÷ Via_Eff 0\.9）/.test(calc.out)
-    && calc.out.includes('≈ ' + Number(rri.toFixed(3)) + ' °C/W') && /不加擴散面積、不除 Via_Eff/.test(calc.out) && !/偏樂觀/.test(calc.out), calc.out);
+    && /不加擴散面積、不除 Via_Eff/.test(calc.out) && !/偏樂觀/.test(calc.out)
+    && /Digital PCB 板厚 —— 這個分類還沒設定，5G-RRU 會擋下計算/.test(calc.out) && !calc.out.includes('1.6 mm ÷ (13.11'), calc.out);
   await page.evaluate(() => { const p = viaSameAsTab1() ? sgProjectData : currentProjectData; p.pcb_thickness = { Digital: 2.4 }; viaRender(); });
   const out24 = (await st()).out;
   ok('5G-RRU 說明的板厚跟著 EE/RF/PWR 頁的 Digital PCB 板厚（2.4 mm）',
@@ -422,8 +423,8 @@ const PROJ = () => ({
   ok('匯出 Excel：每顆納入元件＋不在條件內但有資料的元件各一列、有公式工作表', sh && sh.aoa.length === 1 + 6 && xl.wb.sheets[1].n === '公式與常數' && /ThermalVia/.test(xl.fn), sh && sh.aoa.map(r => r[1]));
   const u850 = sh.aoa.find(r => r[1] === 'U850-Si5518');
   ok('U850 那一列：K_eff 13.114（導熱膠 K=2）、R_th、穿板溫降', u850 && u850[23] === 13.114 && u850[24] > 0 && u850[28] > 0, u850);
-  ok('最後一欄「5G-RRU 基板熱阻採用」：U850 逐顆 K_eff、Driver-RRU 通用值＋原因、LDO-1 不適用',
-    sh.aoa[0][29] === '5G-RRU 基板熱阻採用' && /^逐顆 K_eff/.test(u850[29]) && /^通用值 K_Via：/.test(sh.aoa.find(r => r[1] === 'Driver-RRU')[29])
+  ok('最後一欄「5G-RRU 基板熱阻採用」：U850 逐顆 K_eff（分類沒設定板厚 → 寫 5G-RRU 擋下計算）、Driver-RRU 通用值＋原因、LDO-1 不適用',
+    sh.aoa[0][29] === '5G-RRU 基板熱阻採用' && /^逐顆 K_eff/.test(u850[29]) && /PCB 板厚 → 5G-RRU 擋下計算/.test(u850[29]) && /^通用值 K_Via：/.test(sh.aoa.find(r => r[1] === 'Driver-RRU')[29])
     && /^不適用/.test(sh.aoa.find(r => r[1] === 'LDO-1')[29]), sh.aoa.map(r => [r[1], r[29]]));
   const q65 = sh.aoa.find(r => r[1] === 'Q6505');
   ok('暫不納入的元件也匯出，狀態「暫不納入熱流評估」', q65 && q65[3] === '暫不納入熱流評估', q65);
