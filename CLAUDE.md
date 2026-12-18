@@ -16,7 +16,7 @@
   "projects": {
     "<project_id>": {
       // 5G-RRU 寫: meta, project_name, global_params（FR2 專案另寫 fr2_* 疊板／天線參數＋每片板子的熱往哪一面 fr2_rf_sink／fr2_dg_sink／fr2_pw_sink＋
-      //            整機架構 fr2_arch（雙面／單面散熱 × 疊板 RF 在上／疊板 Digital 在上／平對接）＋塑膠天線罩延伸 fr2_rad_ext_x／y＋前蓋材質 fr2_front_mat＋板子位置 fr2_dg_x…／fr2_pw_mode（分板／合板）…＋兩面各自的鰭片與安全係數 fr2_rear_*／fr2_front_*（tech、gap、fin_t、draft、margin）；
+      //            殼體 fr2_cav_r（後殼基座內面→後殼開口）／fr2_cav_f（前蓋開口→前蓋內面）＋板子的離基座高度 fr2_base_h（最底下那片板子離後殼基座，基準 0）＋整機架構 fr2_arch（雙面／單面散熱 × 疊板 RF 在上／疊板 Digital 在上／平對接）＋塑膠天線罩延伸 fr2_rad_ext_x／y＋前蓋材質 fr2_front_mat＋板子位置 fr2_dg_x…／fr2_pw_mode（分板／合板）…＋兩面各自的鰭片與安全係數 fr2_rear_*／fr2_front_*（tech、gap、fin_t、draft、margin）；
       //            鰭片禁長區域 fin_ko／fin_ko_pct（FR1）、fr2_rear_ko／fr2_front_ko＋_pct（FR2）：I/O 處、手把、對鎖結構讓鰭片長不滿；
       //            FR2 天線陣列（天線禁置區）跟著 BF IC 推算：fr2_ant_pitch（單元間距）、fr2_ant_dummy（外圈 dummy 圈數）、fr2_ant_edge（板邊）、fr2_ant_manual（改手填才 true）；
       //            推算時 fr2_ant_L／W 是推導值；
@@ -27,7 +27,7 @@
       //                          BF IC 高度改成自己填 hgtFree、元件橫向位置 posW／轉向 turn（3D 頁拖曳）、一列多顆時每顆在 3D 的長度位置 posL（只改 3D）、元件改走另一面散熱器 sink（5G-RRU 元件表的「走哪一面」）、
       //                          3D 的圓角 r（鰭片兩端／天線罩／外殼四角／殼邊稜邊，只改 3D）；以元件 _cid 為 key。本工具不讀不寫、updateDoc 原樣保留）,
       //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數（fin_count＝全寬排得下的片數、fin_count_real＝實際長得出來的）、外型、h、η、K_FIN、有效鰭片長涵蓋率 fin_cover；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
-      //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front, radome_mm, stack_top }，兩面的鰭片規格（製程、air gap、厚度）與安全係數 margin 在 rear／front 裡）
+      //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front, radome_mm, stack_top, base_h_mm, rear_cav_mm, front_cav_mm, ant_front_mm }，兩面的鰭片規格（製程、air gap、厚度）與安全係數 margin 在 rear／front 裡）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
       //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize），永遠不寫
       //                     param_temp, param_temp_custom,
