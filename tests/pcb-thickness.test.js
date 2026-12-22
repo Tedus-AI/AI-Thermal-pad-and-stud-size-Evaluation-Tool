@@ -196,10 +196,10 @@ const ODD = { project_name: 'Odd', pcb_thickness: { RF: 'abc', Digital: 2.4 }, .
     XLSX.utils.book_append_sheet = (wb, ws, name) => { out[name] = last; return app(wb, ws, name); };
     XLSX.writeFile = () => {};
     try { sgExportExcel(); } finally { XLSX.utils.aoa_to_sheet = aoa; XLSX.utils.book_append_sheet = app; XLSX.writeFile = wf; }
-    return Object.fromEntries(Object.entries(out).map(([k, rows]) => [k, rows.slice(-2)]));
+    return Object.fromEntries(Object.entries(out).map(([k, rows]) => [k, rows.slice(-3)]));
   });
-  ok('表格下面空一列：RF 2.2、Digital／PWR「未設定」', JSON.stringify(sheets.RF) === '[[],["PCB 板厚(mm)",2.2]]'
-    && JSON.stringify(sheets.Digital) === '[[],["PCB 板厚(mm)","未設定"]]' && JSON.stringify(sheets.PWR) === '[[],["PCB 板厚(mm)","未設定"]]', sheets);
+  ok('表格下面空一列：RF 2.2、Digital／PWR「未設定」', JSON.stringify(sheets.RF) === '[[],["PCB 板厚(mm)",2.2],["PCB 等效 K(W/m·K)","未設定"]]'
+    && JSON.stringify(sheets.Digital) === '[[],["PCB 板厚(mm)","未設定"],["PCB 等效 K(W/m·K)","未設定"]]' && JSON.stringify(sheets.PWR) === '[[],["PCB 板厚(mm)","未設定"],["PCB 等效 K(W/m·K)","未設定"]]', sheets);
 
   console.log('\n[I] 版面');
   for (const w of [1920, 1536, 1366]) {
