@@ -41,6 +41,9 @@
       //                     pcb_thickness（PCB 板厚 mm：{ RF, Digital, PWR }，Tab1 三個分類標題列的下拉；沒有 key＝沒設定；
       //                           **PCB 板厚的主要來源**：Thermal Via 頁、5G-RRU 的 Thermal Via 元件板厚、熱網路工具匯入都讀它；
       //                           **5G-RRU 一律要在這裡設定**（FR1、FR2 都是；它已拿掉 t_PCB，沒設定就擋計算），見「PCB 板厚」）
+      //                     thermal_specs[元件].path2（2R：另一面也散熱）＝'air'（經 via 到 PCB、散到空氣）｜'tim'（再接 TIM＋散熱器，
+      //                           另有 path2Tim＝Grease／Pad／Putty、path2Model＝tim_library 型號名）；沒有 key＝單邊，
+      //                     pcb_k（PCB 沿板面方向的等效 K，W/m·K：{ RF, Digital, PWR }，跟 pcb_thickness 同一個形狀；沒有 key＝沒設定），
       // AI-Thermal Tab3 寫: validation_data, vd_hidden_components,
       //                    vd_ta（比對環溫 °C；只有手動指定才有值，null／沒有 key＝取專案環溫 param_temp）
       // global_params 兩邊都會碰（key set 幾乎重疊但不完全相同，例如 Draft_Angle 只有 RRU 有）
@@ -705,6 +708,24 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
     本頁 Thermal Via 的 5G-RRU 說明（`viaRruNoteHtml`）與 Excel「5G-RRU 基板熱阻採用」在分類沒設定時寫「5G-RRU 會擋下計算」，不拿 `t_PCB` 算數字。
   - **熱網路工具**（RRU-Thermal-Network-Visualizer）02 匯入這個專案時，拿它當「板級導熱孔」元件的板厚。
 - 契約測試：`tests/pcb-thickness.test.js`。
+
+#### 2R：另一面也散熱（`thermal_specs[元件].path2`）＋ PCB 等效 K（`projects[id].pcb_k`）⚠️ 兩個工具共用規則
+
+使用者定義（2026-12）：FR2 的 RF 板一面是天線，元件只能放另一面、熱從頂面走散熱器，但元件底下照樣打了 via 把熱帶到 PCB、從板子散到空氣
+（模擬會建 2R model）；也要支援 via 過去之後再接 TIM＋散熱器。**要不要分兩邊由使用者逐顆選，工具只提示、不自動套用**（使用者決定；有時兩面都有 θJC 但沒打 via）。
+
+- **TH/ME 頁主散熱路徑下拉右邊的「2R」小鈕**（`p2BtnHtml` → `p2Open` 視窗；主散熱路徑是 IC top／Thermal Via／Copper Coin 才有）：灰＝單邊、
+  虛線藍＝可以分兩邊（上下兩面都有 θJC＋有打 via，只是提示、資料不變）、實心藍＝已選、琥珀＝已選但資料不夠（tooltip 列出缺什麼）。
+  - `'air'` 只有主路徑 IC top 才有（另一面＝底面、經 via 到 PCB）；`'tim'`：IC top → 底面經 via 再接 TIM；Thermal Via／Copper Coin → 頂面接 TIM（接觸面積＝元件大小）。
+  - 改回單邊 → 三個 key 都刪（不寫 `''`）。IC top＋另一面走 PCB → E-PAD 欄跟著出現（via 在 E-PAD 底下）。
+  - 視窗裡的清單（`p2Checks`）寫出 θJC、via、E-PAD、板厚、等效 K 各自有沒有、在哪一頁填。缺資料照樣可以先選：**5G-RRU 在補齊之前照單邊算**（Tj 偏高、偏保守），不擋計算。
+  - 有 2R 鈕的下拉用自己的小箭頭（原生箭頭 16px 會把「Thermal Via」截掉，17 吋）。唯讀時可以打開看、不能改。
+- **判斷的單一事實來源 `ViaCalc.path2Of`**（兩邊逐字相同的 `viaCalc.js`）；5G-RRU 的計算（`twoR.js`、分流公式）見它的 CLAUDE.md「2R」一節。
+- **PCB 等效 K**：EE/RF/PWR 頁分類標題列第二個下拉（`sgPcbKHtml`），選項＝使用者提供的層數對照表 `ViaCalc.PCB_K`（2 層 10、4 層 14、6 層 20、8 層 25、10～12 層 35）＋自訂。
+  規則跟 `pcb_thickness` 同一套（沒設定刪 key、不認得的值照原字顯示、碰過才寫、Excel 多一列）。只有選了 `'air'` 的元件會用到。
+  ⚠ 是**沿板面方向**的值；對照表是概略值 —— 銅量相同時板子越厚 K 越低（≈ 385 × 殘銅率 × 銅總厚 ÷ 板厚），厚板用自訂。
+- 匯出：主散熱路徑後面加「＋另一面…」；Thermal Via 頁的說明與 Excel「5G-RRU 基板熱阻採用」寫另一面會用這個 K_eff。
+- 契約測試：`tests/path2-2r.test.js`；規則本身在共用的 `viaCalc.js`（5G-RRU `tests/two-r.unit.test.js`）。
 
 #### TH/ME-專案元件清單（Tab2）版面：22 吋與 17 吋筆電都不可有橫向捲軸 ⚠️
 

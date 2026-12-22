@@ -638,6 +638,27 @@
   /* 舊的「散熱方向」值(IC bot/雙向)在新選項沒有對應 → 琥珀色提示請使用者重選。
      琥珀不用紅：紅色保留給 Fail/錯誤（UX 慣例 5-1）。 */
   .comp-table td.heat-dir-legacy { background: #fff8e1 !important; }
+  /* 2R（另一面也散熱）：主散熱路徑下拉右邊的小鈕。灰＝單邊、虛線藍＝可以分兩邊（提示）、實心藍＝已選、琥珀＝選了但資料不夠 */
+  .comp-table .p2-row { display: flex; align-items: center; gap: 2px; }
+  .comp-table .p2-row .cell-select { flex: 1 1 auto; min-width: 0; }
+  /* 有 2R 鈕的格子：原生下拉箭頭佔 16px 會把「Thermal Via」截掉 → 換成 7px 的小箭頭 */
+  .comp-table .p2-row:has(.p2-btn) .cell-select { -webkit-appearance: none; appearance: none; padding: 0 9px 0 3px !important; font-size: 11.5px !important; letter-spacing: -.1px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M.7.8 3.5 3.8 6.3.8' fill='none' stroke='%23334155' stroke-width='1.4'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right 1px center !important; }
+  .comp-table .p2-btn { flex: 0 0 auto; height: 20px; padding: 0 2px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #64748b;
+    font-size: 10.5px !important; font-weight: 700; line-height: 1; cursor: pointer; }
+  .comp-table .p2-btn.is-sug { border: 1px dashed #0079c8; color: #0b5c96; background: #f3f9fe; }
+  .comp-table .p2-btn.is-on { border-color: #0079c8; background: #0079c8; color: #fff; }
+  .comp-table .p2-btn.is-warn { border-color: #b7791f; background: #fff7e0; color: #7a4a05; }
+  .p2-opts { display: grid; gap: 8px; margin: 10px 0; text-align: left; }
+  .p2-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid #d5dee8; border-radius: 10px; cursor: pointer; }
+  .p2-opt:has(input:checked) { border-color: #0079c8; background: #f3f9fe; }
+  .p2-opt input { margin-top: 4px; flex: 0 0 auto; }
+  .p2-opt b { display: block; color: #0f1b2d; } .p2-opt small { color: #475569; line-height: 1.5; }
+  .p2-tim { display: flex; gap: 8px; margin: 0 0 8px; } .p2-tim label { flex: 1; text-align: left; font-size: 13px; color: #334155; }
+  .p2-tim select { width: 100%; height: 34px; }
+  .p2-chk { margin: 0; padding: 8px 12px; list-style: none; border: 1px solid #e2e8f0; border-radius: 10px; text-align: left; font-size: 13px; line-height: 1.75; color: #334155; }
+  .p2-chk .miss { color: #8a4b00; font-weight: 600; }
   .comp-table .heat-dir-legacy-hint {
     margin-top: 3px; font-size: 0.68rem; line-height: 1.25;
     color: #8a6100; cursor: help;
@@ -5915,6 +5936,17 @@
 
 <!-- 熱阻（θ/Ψ）編輯視窗：一顆 IC 可有多筆不同標法，逐列記錄類型／數值／測試條件，
      並可指定一筆為「主要」（表格欄位優先顯示該筆） -->
+<!-- 2R：另一面也散熱（TH/ME 頁主散熱路徑旁的小鈕開啟） -->
+<div id="p2-modal" class="lock-modal-overlay" style="display:none" onclick="if(event.target===this)p2Close()">
+  <div class="lock-modal-box" style="max-width:560px;width:94vw;" role="dialog" aria-labelledby="p2-title">
+    <h3 class="lock-modal-title" id="p2-title">另一面也散熱（2R）</h3>
+    <div id="p2-body"></div>
+    <div class="lock-modal-actions">
+      <button id="p2-save" onclick="p2Save()" class="lock-modal-btn lock-modal-teams-btn">確定</button>
+      <button onclick="p2Close()" class="lock-modal-btn">取消</button>
+    </div>
+  </div>
+</div>
 <div id="sg-rth-modal" class="lock-modal-overlay" style="display:none" onclick="if(event.target===this)sgRthClose()">
   <div class="lock-modal-box" style="max-width:660px;width:94vw;">
     <h3 class="lock-modal-title">&#952; 熱阻參數（°C/W）</h3>
@@ -7228,6 +7260,7 @@ function _sgDirtyView() {
     pbr: sgProjectData.param_backoff_rt || '', pdr: sgProjectData.param_duplex_rt || 'TDD 75%',
     bd: sgProjectData.band || 'FR1',   // 舊專案沒有 key＝FR1：只是看一眼、選回 FR1 不算未存變更
     pcb: sgPcbTNorm(sgProjectData),   // 沒有 key 與 {} 相同
+    pck: sgPcbKNorm(sgProjectData),
     tcp: (typeof tcpStripTransient === 'function') ? tcpStripTransient(sgProjectData.tcPlacement) : (sgProjectData.tcPlacement || null)
   };
 }
@@ -8232,7 +8265,7 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
     // E-PAD 大小：只有主散熱路徑 = Thermal Via 才需要（5G-RRU 的 Pad_L/Pad_W 取此值）。
     // 切走時值保留不刪，只是不顯示，切回來不用重打。
     const epadSize     = spec.epadSize       || '';
-    const epadInner    = (heatDir === 'Thermal Via')
+    const epadInner    = (heatDir === 'Thermal Via' || (heatDir === 'IC top' && p2ModeOf(spec)))   // IC top＋另一面走 PCB：via 在 E-PAD 底下，也要填
       ? `<div class="epad-sub">
            <label class="epad-label" title="E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。主散熱路徑為 Thermal Via 時，5G-RRU 以此面積算基板熱阻與 TIM 熱阻">E-PAD</label>
            <input class="cell-input" type="text"
@@ -8359,14 +8392,14 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
             ${timThickTd}
             ${timSizeTd}
             <td class="editable-cell heat-dir-col${heatDirLegacy ? ' heat-dir-legacy' : ''}">
-              <select class="cell-select"
+              <div class="p2-row"><select class="cell-select"
                 data-comp="${escapeAttr(specKey)}" data-field="heatDirection"
                 onchange="onCellChange(this)">
                 <option value="">\u2014</option>
                 ${HEAT_DIR_OPTIONS.map(o =>
                   `<option value="${o}" title="${escapeAttr(HEAT_DIR_TIPS[o] || '')}" ${heatDir === o ? 'selected' : ''}>${o}</option>`
                 ).join('')}
-              </select>
+              </select>${p2BtnHtml(comp, spec, specKey, heatDir, catKey)}</div>
               ${heatDirLegacy
                 ? `<div class="heat-dir-legacy-hint" title="\u820a\u6b04\u4f4d\u300c\u6563\u71b1\u65b9\u5411\u300d\u7684\u503c\u300c${escapeAttr(heatDirRaw)}\u300d\u5728\u65b0\u7684\u300c\u4e3b\u6563\u71b1\u8def\u5f91\u300d\u6c92\u6709\u5c0d\u61c9\uff08\u770b\u4e0d\u51fa\u662f Copper Coin \u9084\u662f Thermal Via\uff09\uff0c\u8acb\u91cd\u65b0\u9078\u64c7">\u26a0 \u820a\u503c\u300c${escapeHtml(heatDirRaw)}\u300d\u9700\u91cd\u9078</div>`
                 : ''}
@@ -8375,6 +8408,94 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
             <td class="editable-cell note-col">${noteCell}</td>
           </tr>`;
     return rowHtml;
+}
+
+/* ---- 2R：另一面也散熱（thermal_specs[元件].path2）----
+   使用者決定（2026-12）：要不要分兩邊由使用者逐顆選；工具看到「上下兩面都有 θJC、又有打 via」只提示，不自動套用。
+     沒有 key＝單邊；'air'＝另一面經 via 到 PCB、散到空氣；'tim'＝另一面再接 TIM＋散熱器（path2Tim／path2Model）。
+   判斷與文字走 ViaCalc.path2Of（viaCalc.js，5G-RRU 計算用同一份）。空值一律刪 key。 */
+function p2ModeOf(spec) { const m = spec && spec.path2; return m === 'air' || m === 'tim' ? m : ''; }
+function p2ExportText(spec) {
+  const m = p2ModeOf(spec);
+  return m === 'air' ? '＋另一面經 PCB 散到空氣' : m === 'tim' ? '＋另一面 TIM ' + (spec.path2Model || spec.path2Tim || '（未選）') + '＋散熱器' : '';
+}
+// 這顆元件的最新內容（EE 頁正好載入同一個專案時用它記憶體裡的：剛填的 θJC、TH Via 內徑／數量）
+function p2CompOf(key, cat) {
+  const src = viaCompSource(); if (!src) return null;
+  const list = [CATEGORIES[cat], ...Object.values(CATEGORIES)].filter(Boolean).flatMap(i => src[i.field] || []);
+  return list.find(c => c && sgSpecKey(c.Component) === key) || null;
+}
+function p2PcbOf(cat, prop) { const src = viaCompSource(); return ViaCalc.pcbOf(src && src[prop], cat); }
+/* 選了之後 5G-RRU 還缺什麼：[{ ok, text }]（資料在哪一頁填都寫出來） */
+function p2Checks(comp, spec, cat, path, mode, tim) {
+  const out = [], add = (ok, text) => out.push({ ok, text });
+  const v = t => { const x = ViaCalc.rjcOf(comp, t); return x === null ? '' : ' ' + x + ' °C/W'; };
+  add(!!v('JC_top'), 'θJC,top' + (v('JC_top') || '：到 EE/RF/PWR 頁的熱阻表填'));
+  add(!!v('JC_bot'), 'θJC,bottom' + (v('JC_bot') || '：到 EE/RF/PWR 頁的熱阻表填'));
+  if (path === 'IC top') {
+    const p = ViaCalc.path2Of(comp, { [sgSpecKey(comp.Component)]: Object.assign({}, spec, { path2: 'air' }) }, path), k = p.via;
+    if (!(k && (k.ok || p.on || p.reason !== 'novia'))) add(false, '沒有打 via：到 EE/RF/PWR 頁填 TH Via 內徑與數量');
+    else add(!!k.ok, k.ok ? 'via 等效 K ' + viaFmt(k.keff, 1) + ' W/m·K' : 'via 設計不完整（' + ViaCalc.reasonText(k) + '）：先用 5G-RRU 的通用值');
+    const e = sgParseLW(spec.epadSize), circle = spec.via && spec.via.shape === 'circle' && spec.via.padD;
+    add(!!(e || circle), e || circle ? 'E-PAD ' + (circle ? '直徑 ' + spec.via.padD : spec.epadSize) + ' mm' : 'E-PAD 大小：選好後在「元件大小｜E-PAD」那一欄填');
+    const t = p2PcbOf(cat, 'pcb_thickness'); add(!!t, t ? viaCatLabel(cat) + ' PCB 板厚 ' + t + ' mm' : viaCatLabel(cat) + ' 的 PCB 板厚：到 EE/RF/PWR 頁的分類標題列設定');
+    if (mode === 'air') { const kp = p2PcbOf(cat, 'pcb_k'); add(!!kp, kp ? viaCatLabel(cat) + ' PCB 等效 K ' + kp + ' W/m·K' : viaCatLabel(cat) + ' 的 PCB 等效 K：到 EE/RF/PWR 頁的分類標題列選層數'); }
+  } else { const e = sgParseLW(spec.heatSourceSize); add(!!e, e ? '元件大小 ' + spec.heatSourceSize + ' mm（頂面 TIM 的接觸面積）' : '元件大小（頂面 TIM 的接觸面積）還沒填'); }
+  if (mode === 'tim') {
+    add(!!tim, tim ? '另一面的 TIM：' + tim : '另一面的 TIM 還沒選');
+    if (sgBandOf(viaCompSource()) !== 'FR2') add(false, 'FR1 只有一顆散熱器，另一面沒有散熱器可以接 → 5G-RRU 會照單邊算');
+  }
+  return out;
+}
+function p2BtnHtml(comp, spec, key, heatDir, cat) {
+  const mode = p2ModeOf(spec), can = ['IC top', 'Thermal Via', 'Copper Coin'].includes(heatDir);
+  if (!can && !mode) return '';
+  const c = p2CompOf(key, cat) || comp, p = ViaCalc.path2Of(c, thermalSpecs, heatDir);
+  let cls = '', tip = '另一面也散熱（2R）：目前只算主散熱路徑這一面。點一下設定';
+  if (mode) {
+    const miss = can ? p2Checks(c, spec, cat, heatDir, mode, spec.path2Tim).filter(x => !x.ok) : [{ text: p.text }];
+    cls = miss.length ? 'is-warn' : 'is-on';
+    tip = '另一面也散熱（2R）：' + p2ExportText(spec).slice(1) + (miss.length ? '\n還缺：\n' + miss.map(x => '・' + x.text).join('\n') : '');
+  } else if (p.suggest) { cls = 'is-sug'; tip = '這顆上下兩面都有 θJC、又有打 via → 可以分兩邊散熱（提示，沒有套用；目前算單邊）。點一下設定'; }
+  return `<button type="button" class="p2-btn sg-spec-ro ${cls}" data-comp="${escapeAttr(key)}" data-cat="${escapeAttr(cat)}" title="${escapeAttr(tip)}" aria-label="${escapeAttr('另一面也散熱（2R）' + (mode ? '：已選' : p.suggest ? '：可以分兩邊' : ''))}" onclick="p2Open(this)">2R</button>`;
+}
+let _p2 = null;   // { key, cat, mode, tim, model }
+function p2Open(btn) {
+  const key = btn.dataset.comp, spec = thermalSpecs[key] || {};
+  _p2 = { key, cat: btn.dataset.cat, mode: p2ModeOf(spec), tim: spec.path2Tim || '', model: spec.path2Model || '' };
+  p2Render();
+  document.getElementById('p2-save').style.display = isProtected ? 'none' : '';
+  document.getElementById('p2-modal').style.display = 'flex';
+}
+function p2Close() { document.getElementById('p2-modal').style.display = 'none'; _p2 = null; }
+function p2Edit(k, v) { if (!_p2) return; _p2[k] = v; if (k === 'tim') _p2.model = ''; p2Render(); }
+function p2Render() {
+  const spec = thermalSpecs[_p2.key] || {}, comp = p2CompOf(_p2.key, _p2.cat) || { Component: _p2.key }, ro = isProtected ? 'disabled' : '';
+  const path = spec.heatDirection, icTop = path === 'IC top', cur = _p2.mode;
+  const opt = (v, t, d) => `<label class="p2-opt"><input type="radio" name="p2-mode" value="${v}" ${cur === v ? 'checked' : ''} ${ro} onchange="p2Edit('mode', this.value)"><span><b>${t}</b><small>${d}</small></span></label>`;
+  let h = `<div class="lock-modal-text" style="font-weight:600;">元件：${escapeHtml(comp.Component)}　主散熱路徑：${escapeHtml(path || '—')}</div><div class="p2-opts">` +
+    opt('', '單邊', '只算主散熱路徑這一面') +
+    (icTop || cur === 'air' ? opt('air', '另一面經 via 到 PCB，散到空氣', '例：FR2 RF 板的另一面是天線，不能接散熱器') : '') +
+    opt('tim', icTop ? '另一面經 via 到 PCB，再接 TIM＋散熱器' : '頂面也接 TIM＋另一面的散熱器', '兩面都有散熱器時用（FR2 雙面散熱）') + '</div>';
+  if (cur === 'tim') {
+    const list = timLibListByType(_p2.tim), gone = _p2.model && !list.some(r => r.model === _p2.model);
+    h += `<div class="p2-tim"><label>另一面的 TIM 類型<select id="p2-tim" class="cell-select" ${ro} onchange="p2Edit('tim', this.value)"><option value="">— 請選擇 —</option>${TIM_LIB_TYPES.map(t => `<option ${_p2.tim === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` +
+      `<label>型號<select id="p2-model" class="cell-select" ${ro} onchange="p2Edit('model', this.value)"><option value="">— 未選型（用 5G-RRU 專案預設值）—</option>${gone ? `<option selected>${escapeHtml(_p2.model)}</option>` : ''}${list.map(r => `<option value="${escapeAttr(r.model)}" ${_p2.model === r.model ? 'selected' : ''}>${escapeHtml(r.model)}</option>`).join('')}</select></label></div>`;
+  }
+  if (cur) {
+    const ck = p2Checks(comp, spec, _p2.cat, path, cur, _p2.tim);
+    h += `<ul class="p2-chk">${ck.map(x => `<li class="${x.ok ? '' : 'miss'}">${x.ok ? '✓' : '⚠'} ${escapeHtml(x.text)}</li>`).join('')}</ul>` +
+      (ck.some(x => !x.ok) ? '<p class="lock-modal-hint">有缺的先按確定也可以；補齊之前 5G-RRU 照單邊算（Tj 偏高、偏保守）。</p>' : '');
+  } else if (ViaCalc.path2Of(comp, thermalSpecs, path).suggest) h += '<p class="lock-modal-hint">這顆上下兩面都有 θJC、又有打 via，可以分兩邊散熱。</p>';
+  document.getElementById('p2-body').innerHTML = h;
+}
+function p2Save() {
+  if (!_p2 || isProtected) return;
+  const { key, mode, tim, model } = _p2, s = thermalSpecs[key] = thermalSpecs[key] || {};
+  const put = (k, v) => { if (v) s[k] = v; else delete s[k]; };
+  put('path2', mode); put('path2Tim', mode === 'tim' ? tim : ''); put('path2Model', mode === 'tim' ? model : '');
+  if (!Object.keys(s).length) delete thermalSpecs[key];
+  p2Close(); renderAllCategories();
 }
 
 /* ---- 欄位變更處理 ---- */
@@ -8624,7 +8745,7 @@ function collectExportDataByCategory() {
         power: (comp['Power(W)'] === undefined || comp['Power(W)'] === null || comp['Power(W)'] === '') ? '—' : comp['Power(W)'],
         heatSourceSize: spec.heatSourceSize || '-',
         // E-PAD 大小只在主散熱路徑 = Thermal Via 時有意義，其餘情況不輸出殘值
-        epadSize: (spec.heatDirection === 'Thermal Via' && spec.epadSize) ? spec.epadSize : '-',
+        epadSize: ((spec.heatDirection === 'Thermal Via' || (spec.heatDirection === 'IC top' && p2ModeOf(spec))) && spec.epadSize) ? spec.epadSize : '-',
         heatSourceHeight: spec.heatSourceHeight || '-',
         bossSize: timNa ? TIM_NA_TEXT : bossSizeDisplay,
         bossSurface: timNa ? TIM_NA_TEXT : (spec.bossSurface || '-'),
@@ -8633,7 +8754,7 @@ function collectExportDataByCategory() {
         timSize: timNa ? TIM_NA_TEXT : (spec.timSize || '-'),
         // 舊值 IC bot/雙向 在新選項無對應，畫面顯示為待重選 → 匯出也不輸出該值
         heatDirection: (spec.heatDirection && !HEAT_PATH_LEGACY.includes(spec.heatDirection))
-          ? spec.heatDirection : '-',
+          ? spec.heatDirection + p2ExportText(spec) : '-',
         icToHSK: spec.icToHSK || '-',
         note: spec.note || '-'
       });
@@ -9128,6 +9249,42 @@ function sgPcbTNorm(p) {
   Object.keys(o).sort().forEach(k => { out[k] = o[k]; });
   return out;
 }
+/* ---- PCB 等效 K（`projects[id].pcb_k`，W/m·K）----
+   跟 PCB 板厚同一個形狀 { RF: 35, … }、同一套規則（沒設定＝沒有 key；自訂；不認得的值照原字顯示）。
+   選項＝使用者提供的層數對照表（ViaCalc.PCB_K；等效等向 K）。5G-RRU 算「另一面經 PCB 散到空氣」（2R）時讀它；沒設定 → 那些元件照單邊算。 */
+let sgPcbKCustom = { pid: null, cats: {} };
+function sgPcbKNorm(p) { return sgPcbTNorm({ pcb_thickness: p && p.pcb_k }); }
+function sgPcbKHtml(cat) {
+  if (sgPcbKCustom.pid !== sgProjectId) sgPcbKCustom = { pid: sgProjectId, cats: {} };
+  const label = SG_CAT_MAP[cat].label.split(' ')[0], raw = sgProjectData.pcb_k ? sgProjectData.pcb_k[cat] : undefined;
+  const has = raw !== undefined && raw !== null && raw !== '', v = typeof raw === 'number' && raw > 0 ? raw : null, unknown = has && v === null;
+  const pre = v !== null && ViaCalc.PCB_K.some(x => x.k === v), custom = !unknown && ((v !== null && !pre) || !!sgPcbKCustom.cats[cat]);
+  const sel = unknown ? '__unknown' : custom ? 'custom' : v !== null ? String(v) : '';
+  const opts = [['', '未設定'], ...ViaCalc.PCB_K.map(x => [String(x.k), `${x.k}（${x.n}）`]), ['custom', '自訂…']];
+  if (unknown) opts.push(['__unknown', String(raw) + '（未知值）']);
+  return `<span class="sg-pcbt" id="sg-pcbk-${cat}" title="${escapeAttr(label + ' 那片板子沿板面方向的等效導熱係數（W/m·K），依層數選。對照表是概略值：銅量相同時板子越厚、K 越低，厚板請用「自訂」填換算後的值。只有 TH/ME 頁選了「另一面經 PCB 散到空氣」（2R）的元件會用到；沒設定 → 5G-RRU 那些元件照單邊算。改了要按「儲存」才寫回。')}">` +
+    `<label for="sg-pcbk-${cat}-sel">PCB 等效 K</label><select id="sg-pcbk-${cat}-sel" aria-label="${escapeAttr(label)} PCB 等效 K" onchange="sgOnPcbK('${cat}', this)">` +
+    opts.map(([a, t]) => `<option value="${escapeAttr(a)}"${a === sel ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('') + '</select>' +
+    (custom ? `<input type="number" id="sg-pcbk-${cat}-v" class="${v === null ? 'miss' : ''}" step="1" min="0.3" max="400" inputmode="decimal" value="${v !== null ? v : ''}" placeholder="必填" aria-label="${escapeAttr(label)} PCB 等效 K（W/m·K）" onchange="sgOnPcbK('${cat}', this)">` : '') + '</span>';
+}
+function sgOnPcbK(cat, el) {
+  if (!sgProjectData || el.value === '__unknown') return;
+  const isSel = el.tagName === 'SELECT', custom = isSel && el.value === 'custom', n = el.value.trim() === '' || custom ? null : Number(el.value);
+  if (n !== null && !(n > 0 && n <= 400)) { el.classList.add('miss'); el.title = '等效 K 要大於 0、不超過 400 W/m·K（這個值沒有寫入）'; return; }
+  if (!custom) {
+    const o = Object.assign({}, sgProjectData.pcb_k || {}); if (n === null) delete o[cat]; else o[cat] = n;
+    sgProjectData.pcb_k = o;
+    if (viaSameAsTab1()) renderAllCategories();   // TH/ME 頁 2R 鈕的「還缺什麼」
+  }
+  if (custom || (!isSel && n === null)) sgPcbKCustom.cats[cat] = true; else delete sgPcbKCustom.cats[cat];
+  const box = document.getElementById('sg-pcbk-' + cat);
+  if (box) {   // 先拿掉 onchange：移除還沒失焦的輸入框時瀏覽器會再送一次 change，重入會換掉同一個節點
+    box.querySelectorAll('select, input').forEach(e => { e.onchange = null; });
+    box.outerHTML = sgPcbKHtml(cat);
+  }
+  applyReadonlyLock();
+  if (custom) { const i = document.getElementById('sg-pcbk-' + cat + '-v'); if (i) i.focus(); }
+}
 function sgPcbTHtml(cat) {
   if (sgPcbTCustom.pid !== sgProjectId) sgPcbTCustom = { pid: sgProjectId, cats: {} };
   const label = SG_CAT_MAP[cat].label.split(' ')[0];
@@ -9289,6 +9446,7 @@ function sgRenderProjectComponents() {
       <div class="sg-comp-category-header ${catInfo.css}">
         <span class="sg-cat-name">${catInfo.icon} ${catInfo.label}（${items.length} 項）</span>
         ${sgPcbTHtml(catKey)}
+        ${sgPcbKHtml(catKey)}
       </div>
       <table class="sg-comp-list-table">
         <thead><tr>
@@ -14581,6 +14739,7 @@ async function saveAllTabs() {
           if (sgProjectData.band) f.band = sgProjectData.band;   // 舊專案沒選過 → 不寫（沒有 key＝FR1）
           // PCB 板厚：碰過才寫（沒碰過的專案不多一個 key）；全部改回「未設定」→ 寫 {}，shallow merge 才清得掉
           if (sgProjectData.pcb_thickness) f.pcb_thickness = sgPcbTNorm(sgProjectData);
+          if (sgProjectData.pcb_k) f.pcb_k = sgPcbKNorm(sgProjectData);   // 等效 K 同一套
           sgMerge = mergeInto(f, sgBase, sgMine, cur, resolutions);
           // 名稱變了的元件：資料庫最新內容（含 5G-RRU 的改名標記）、畫面、載入時快照三方對照
           const rn = sgCollectRenames(f, [cur, sgMine, sgBase], sgBase), taken = sgTakenNames(f);
@@ -14881,7 +15040,8 @@ function sgExportExcel() {
     const rawT = sgProjectData.pcb_thickness ? sgProjectData.pcb_thickness[catKey] : undefined;
     const tVal = sgPcbTOf(sgProjectData, catKey);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows, [],
-      ['PCB 板厚(mm)', tVal !== null ? tVal : (rawT !== undefined && rawT !== null && rawT !== '' ? String(rawT) : '未設定')]]);
+      ['PCB 板厚(mm)', tVal !== null ? tVal : (rawT !== undefined && rawT !== null && rawT !== '' ? String(rawT) : '未設定')],
+      ['PCB 等效 K(W/m·K)', (k => k === undefined || k === null || k === '' ? '未設定' : k)(sgProjectData.pcb_k ? sgProjectData.pcb_k[catKey] : undefined)]]);
     XLSX.utils.book_append_sheet(wb, ws, catKey);
   }
   const name = (sgProjectData.project_name || 'project').replace(/[\\/*?:[\]]/g,'');
@@ -16530,6 +16690,9 @@ function viaRruNoteHtml(row) {
   const generic = '通用值 K_Via = ' + (kv ? viaFmt(kv, 2) + ' W/m·K' + (ve ? '（÷ Via_Eff ' + viaFmt(ve, 2) + '）' : '') : '（5G-RRU 參數控制台，預設 30 W/m·K）');
   const kr = ViaCalc.keffForComp(row.comp, thermalSpecs, gp, viaPcbT(row));
   const path = viaPathOf(row.comp, row.spec).path;
+  if (path === 'IC top' && p2ModeOf(row.spec)) {   // 2R：另一面經 via 到 PCB → 5G-RRU 的穿板熱阻用這個 K_eff
+    return `<div class="via-note info">ℹ 這顆選了「另一面也散熱」（2R）：5G-RRU 另一面的穿板熱阻會用${kr.ok ? `這個 K<sub>eff</sub> = ${viaFmt(kr.keff, 2)} W/m·K` : escapeHtml(generic) + '：' + escapeHtml(ViaCalc.reasonText(kr))}</div>`;
+  }
   if (path !== 'Thermal Via') {
     if (!kr.ok) return '';
     return `<div class="via-note info">ℹ 5G-RRU 只對導熱方式＝Thermal Via 的元件使用逐顆 K<sub>eff</sub>；這顆目前${path ? '是「' + escapeHtml(path) + '」' : '沒有選主散熱路徑'} → 5G-RRU 不會用到這個值</div>`;
@@ -16832,8 +16995,10 @@ function viaExportExcel() {
   const gp = currentProjectData.global_params || {};
   // 5G-RRU 怎麼用這顆（與頁面上的說明同一套判斷：ViaCalc.keffForComp；只對導熱方式＝Thermal Via 的元件）
   const rruUse = (row) => {
-    if (viaPathOf(row.comp, row.spec).path !== 'Thermal Via') return '不適用（導熱方式不是 Thermal Via）';
+    const path = viaPathOf(row.comp, row.spec).path, two = path === 'IC top' && p2ModeOf(row.spec);
+    if (path !== 'Thermal Via' && !two) return '不適用（導熱方式不是 Thermal Via）';
     const kr = ViaCalc.keffForComp(row.comp, thermalSpecs, gp, viaPcbT(row));
+    if (two) return '2R 另一面：' + (kr.ok ? '逐顆 K_eff' : '通用值 K_Via（' + ViaCalc.reasonText(kr) + '）');
     const noPcb = viaPcbT(row) ? '' : '；EE/RF/PWR 頁還沒設定 ' + viaCatLabel(row.cat) + ' 的 PCB 板厚 → 5G-RRU 擋下計算';
     return (kr.ok ? '逐顆 K_eff' + (kr.issues.length ? '（配置有問題：' + kr.issues.map(i => i.text).join('；') + '）' : '')
                   : '通用值 K_Via：' + ViaCalc.reasonText(kr)) + noPcb;

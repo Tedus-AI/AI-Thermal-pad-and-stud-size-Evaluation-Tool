@@ -109,7 +109,8 @@ const TIM_LIB = { a: { model: 'TG-A1250', timType: 'Pad', k: 12.5, thickness: 1.
         if (!sel.offsetParent || sel.dataset.field === 'timModel') return;   // 型號名不限長度，下拉本來就可能截
         const t = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
         const cs = getComputedStyle(sel); ctx.font = cs.fontSize + ' ' + cs.fontFamily;
-        const need = ctx.measureText(t).width + 18 + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        const need = ctx.measureText(t).width + (cs.appearance === 'none' ? 0 : 18) +   /* 有 2R 鈕的下拉用自己的小箭頭，已含在右內距 */
+           parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
         if (need > sel.clientWidth + 1) cut.push(sel.dataset.field + '=' + t + ' (' + Math.round(need) + '>' + sel.clientWidth + ')');
       });
     });
