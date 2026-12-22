@@ -1,13 +1,13 @@
 /*
- * 同料號共用規格：同一個專案裡同一顆 IC 不同功能、瓦數不同 → 規格只維護一份 —— headless 驗證
+ * 同料號共用規格書：同一個專案裡同一顆 IC 不同功能 → 只共用規格書檔案，其他欄位一律不碰 —— headless 驗證
  * ---------------------------------------------------------------------------
- *   [A] 「同一顆料再建一筆」：規格共用、瓦數與備註留空、TH/ME 頁內容當起始值、名稱唯一、焦點在名稱
- *   [B] 引用端鎖定顯示（Tab1 類型／限溫／熱阻／規格書、TH/ME 頁三個尺寸、Thermal Via 的 E-PAD）
- *   [C] 改來源 → 引用端一起改；瓦數、數量、TIM、路徑各自獨立；R_jc 依各自的主散熱路徑
- *   [D] 引用已建好的另一顆：來源空的由這顆補、規格書合併、不同的先列出來問（取消＝什麼都不改）
- *   [E] 5G-RRU 改了引用端的限溫 → 只提示「與來源不同」，載入不動資料；按了才拿來源的值
- *   [F] 解除共用、刪除來源（第一個引用者接手）、來源不存在（當沒引用，存檔清標記）、改名、不會循環
- *   [G] 存檔：值寫在每一筆自己身上；快選到別的專案不帶 _spec_link；E-PAD 必填看所有引用者；未解鎖只能看
+ *   [A] 「同一顆料再建一筆」：規格書共用；類型／數量／瓦數／備註不照抄；其他當起始值、名稱唯一、焦點在名稱
+ *   [B] 引用端：只有規格書上傳／刪除停用，類型／限溫／熱阻、TH/ME 頁尺寸、Thermal Via 的 E-PAD 都可以改
+ *   [C] 改來源 → 只有規格書跟著換，其他欄位都不動
+ *   [D] 引用已建好的另一顆：規格書合併；兩顆的其他欄位完全不變（BF IC 顆數不會變）；同檔名先問
+ *   [E] 兩邊規格書不同 → 只提示，載入不動資料；按了才換
+ *   [F] 解除共用、刪除來源（第一個引用者接手）、來源不存在（當沒引用，存檔清標記）、不會循環
+ *   [G] 存檔、快選不帶 _spec_link、E-PAD 必填各看各的、未解鎖只能看
  *
  * 執行：
  *   npx http-server . -p 8125 -c-1 &      # 於 repo 根目錄
@@ -73,66 +73,69 @@ function ok(name, cond, extra) {
   const specs = () => page.evaluate(() => JSON.parse(JSON.stringify(thermalSpecs)));
   const ev = f => page.evaluate(f);
 
+  const strip = x => { const y = J(x); delete y.SpecFile; delete y._spec_link; return JSON.stringify(y); };
+
   console.log('\n[A] 同一顆料再建一筆');
   await load(P());
   await page.locator('#sg-project-components-body .sg-link-btn').first().click();
-  ok('🔗 視窗打開，候選清單把名稱相近的排第一', await ev(() => document.getElementById('sg-link-modal').style.display === 'flex' && /LM706-1V8/.test(document.querySelector('.sg-link-row').textContent)));
+  ok('🔗 視窗打開、寫明只共用規格書，候選清單把名稱相近的排第一', await ev(() => { const m = document.getElementById('sg-link-modal'); return m.style.display === 'flex' && /只共用規格書檔案/.test(m.textContent) && /LM706-1V8/.test(document.querySelector('.sg-link-row').textContent); }));
   await page.locator('#sg-link-dup button').click();
   let c = await comps(), s = await specs();
   const foc = await ev(() => document.activeElement.value);
   ok('插在原本那列下面、名稱唯一、焦點在名稱', c[1].Component === 'LM706-3V3 (2)' && foc === 'LM706-3V3 (2)' && c.length === 4, { c: c[1], foc });
-  ok('規格共用、瓦數與備註不帶、數量 1', c[1]._spec_link === 'a' && c[1]._cid !== 'a' && c[1]['Limit(C)'] === 125 && c[1].SpecFile.name === 'LM706.pdf' && !('Power(W)' in c[1]) && !('note' in c[1]) && c[1].Qty === 1, c[1]);
-  ok('TH/ME 頁內容當起始值（尺寸、TIM、via），備註不帶', s['LM706-3V3_(2)'].epadSize === '4×4' && s['LM706-3V3_(2)'].timType === 'Pad' && s['LM706-3V3_(2)'].via.fill === 'epoxy' && !s['LM706-3V3_(2)'].note, s);
+  ok('規格書共用；類型、瓦數、備註不帶，數量 1', c[1]._spec_link === 'a' && c[1]._cid !== 'a' && c[1].SpecFile.name === 'LM706.pdf' && !c[1].Type && !('Power(W)' in c[1]) && !('note' in c[1]) && c[1].Qty === 1, c[1]);
+  ok('限溫、TH/ME 頁內容照抄當起始值，備註不帶', c[1]['Limit(C)'] === 125 && s['LM706-3V3_(2)'].epadSize === '4×4' && s['LM706-3V3_(2)'].via.fill === 'epoxy' && !s['LM706-3V3_(2)'].note, s);
   await page.keyboard.type('LM706-5V'); await page.keyboard.press('Tab');
   c = await comps(); s = await specs();
   ok('改名 → 共用關係與 TH/ME 頁資料都跟著', c[1].Component === 'LM706-5V' && c[1]._spec_link === 'a' && s['LM706-5V'] && !s['LM706-3V3_(2)'], c[1]);
 
-  console.log('\n[B] 引用端鎖定顯示');
-  const b = await ev(() => { sgRenderProjectComponents(); const tr = document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr');
-    const r = { badge: /規格同「LM706-3V3」/.test(tr.textContent), type: !tr.children[1].querySelector('select'), lim: !tr.querySelector('td.sg-limit-col input, td.sg-limit-col select'), pw: [...tr.querySelectorAll('input')].some(i => !i.disabled && /Power\(W\)/.test(i.outerHTML)) };
-    const m = document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="0"]').closest('tr'); r.master = /另有 1 顆共用/.test(m.textContent);
+  console.log('\n[B] 引用端只有規格書跟著來源');
+  const b = await ev(() => { sgRenderProjectComponents(); const row = i => document.querySelector(`.sg-drag-h[data-cat="Digital"][data-idx="${i}"]`).closest('tr'), tr = row(1);
+    const r = { badge: /規格書同「LM706-3V3」/.test(tr.textContent), type: !!tr.children[1].querySelector('select:not([disabled])'), lim: !!tr.querySelector('td.sg-limit-col input:not([disabled])') && !!tr.querySelector('td.sg-limit-col select:not([disabled])'),
+      up: tr.querySelector('.sg-spec-up').disabled, upM: row(0).querySelector('.sg-spec-up').disabled, tip: tr.querySelector('.sg-spec-up').title, master: /另有 1 顆共用/.test(row(0).textContent) };
+    sgRthOpen('Digital', 1); r.rth = document.getElementById('sg-rth-save').style.display !== 'none'; sgRthClose();
     switchTab('complist'); const t = document.querySelector('#comp-container tr[data-speckey="LM706-5V"]');
-    r.me = ['heatSourceSize', 'heatSourceHeight', 'epadSize'].map(f => !!t.querySelector(`[data-field="${f}"]`)).join(); r.txt = t.querySelector('td.heat-source-col').textContent.replace(/\s+/g, ''); r.tim = !!t.querySelector('select[data-field="timType"]');
-    switchTab('via'); viaSelect('LM706-5V'); r.via = /同料號「LM706-3V3」/.test(document.getElementById('via-form').textContent); switchTab('specgen'); return r; });
-  ok('Tab1：來源標記、類型與限溫是純文字、瓦數可改；來源那列標「另有 1 顆共用」', b.badge && b.type && b.lim && b.pw && b.master, b);
-  ok('TH/ME 頁三個尺寸是純文字（看得到值），TIM 可改；Thermal Via 頁 E-PAD 標示來源', b.me === 'false,false,false' && /10×10/.test(b.txt) && /4×4/.test(b.txt) && b.tim && b.via, b);
+    thermalSpecs['LM706-5V'].heatDirection = 'Thermal Via'; renderAllCategories(); const t2 = document.querySelector('#comp-container tr[data-speckey="LM706-5V"]');
+    r.me = ['heatSourceSize', 'heatSourceHeight', 'epadSize'].map(f => !!t2.querySelector(`input[data-field="${f}"]`)).join();
+    switchTab('via'); viaSelect('LM706-5V'); r.via = !!document.querySelector('#via-form input[data-fid="epad"]'); switchTab('specgen'); return r; });
+  ok('Tab1：標出規格書來源；類型、限溫、限溫對象、熱阻都可改', b.badge && b.type && b.lim && b.rth && b.master, b);
+  ok('規格書的上傳鈕只在來源那列可用，提示指路', b.up && !b.upM && /LM706-3V3/.test(b.tip), b);
+  ok('TH/ME 頁三個尺寸、Thermal Via 頁 E-PAD 都可以改', b.me === 'true,true,true' && b.via, b);
 
   console.log('\n[C] 改來源');
+  const c0 = strip((await comps())[1]), s0 = JSON.stringify((await specs())['LM706-5V']);
   const lim = page.locator('.sg-drag-h[data-cat="Digital"][data-idx="0"]').locator('xpath=ancestor::tr').locator('td.sg-limit-col input').first();
-  await lim.fill('110');
-  await ev(() => { document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="0"]').__mark = 1; });
-  await lim.press('Tab'); c = await comps();
-  const live = await ev(() => document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr').querySelector('td.sg-limit-col .sg-locked-val').textContent);
-  const keep = await ev(() => [document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="0"]').__mark, document.activeElement.outerHTML.slice(0, 90)]);
-  ok('改限溫 → 引用端資料與畫面當場跟著（不整表重繪）', c[1]['Limit(C)'] === 110 && live === '110' && keep[0] === 1, { live, keep });
-  await ev(() => { const sp = sgProjectData.digital_data[0]; sgSpecStore(sp, sgSpecList(sp).concat({ path: 'SPEC/P/an.pdf', name: 'an.pdf' })); thermalSpecs['LM706-5V'].heatDirection = 'IC top';
-    sp.Rth = [{ type: 'JC_top', value: 3 }, { type: 'JC_bot', value: 0.7 }]; sgSyncRjc(sp); sgLinkPush(sp, ['Rth']);
-    switchTab('complist'); const i = document.querySelector('#comp-container tr[data-speckey="LM706-3V3"] [data-field="heatSourceSize"]'); i.value = '12×11'; i.onchange(); });
+  await lim.fill('110'); await lim.press('Tab');
+  await ev(() => { const sp = sgProjectData.digital_data[0]; sp.Type = 'BFIC'; sp.Qty = 24; sgSpecStore(sp, sgSpecList(sp).concat({ path: 'SPEC/P/an.pdf', name: 'an.pdf' }));
+    switchTab('complist'); const q = (f, v) => { const i = document.querySelector(`#comp-container tr[data-speckey="LM706-3V3"] [data-field="${f}"]`); i.value = v; i.onchange(); }; q('heatSourceSize', '12×11'); q('epadSize', '7×7'); switchTab('specgen'); });
   await page.waitForTimeout(50);
   c = await comps(); s = await specs();
-  ok('加規格書、改熱阻、改元件大小 → 引用端一起改', c[1].SpecFile.length === 2 && c[1].Rth[0].value === 3 && s['LM706-5V'].heatSourceSize === '12×11', { c: c[1], s });
-  ok('R_jc 依各自的主散熱路徑（底面 0.7／頂面 3）', c[0].R_jc === 0.7 && c[1].R_jc === 3, [c[0].R_jc, c[1].R_jc]);
-  ok('深拷貝，不共用同一份物件', await ev(() => sgProjectData.digital_data[0].Rth !== sgProjectData.digital_data[1].Rth));
-  ok('數量、瓦數、TIM、主散熱路徑各自獨立', c[0].Qty === 2 && c[1].Qty === 1 && c[0]['Power(W)'] === 3 && !('Power(W)' in c[1]) && s['LM706-3V3'].heatDirection === 'Thermal Via' && s['LM706-5V'].heatDirection === 'IC top');
+  ok('加規格書 → 引用端一起換，深拷貝', c[1].SpecFile.length === 2 && await ev(() => sgProjectData.digital_data[0].SpecFile[0] !== sgProjectData.digital_data[1].SpecFile[0]), c[1]);
+  ok('來源改限溫、類型、數量、尺寸、E-PAD → 引用端完全不動', c[0]['Limit(C)'] === 110 && s['LM706-3V3'].epadSize === '7×7' && strip(c[1]) === c0 && JSON.stringify(s['LM706-5V']) === s0, { c: c[1], s });
 
-  console.log('\n[D] 引用已建好的另一顆');
-  await load(P());
-  await ev(() => { const x = sgProjectData.digital_data[1]; x['Limit(C)'] = 105; x.SpecFile = { path: 'SPEC/P/extra.pdf', name: 'extra.pdf' }; thermalSpecs['LM706-1V8'] = { heatSourceHeight: '9' }; delete thermalSpecs['LM706-3V3'].heatSourceHeight; window.__yes = false; sgLinkTo('Digital', 1, 'a'); });
+  console.log('\n[D] 引用已建好的另一顆（BF IC 同一顆料、另一個功能）');
+  const PB = () => { const p = P(); Object.assign(p.P.digital_data[0], { Type: 'BFIC', Qty: 24 }); Object.assign(p.P.digital_data[1], { Type: 'BFIC-Driver', Qty: 4, 'Limit(C)': 105, Limit_Ref: 'Tc', R_jc: 9, SpecFile: sf('extra.pdf') });
+    p.P.thermal_specs['LM706-1V8'] = { heatSourceSize: '3×3', heatSourceHeight: '9' }; delete p.P.thermal_specs['LM706-3V3'].heatSourceHeight; return p; };
+  await load(PB());
+  const d0 = (await comps()).map(strip), t0 = JSON.stringify(await specs());
+  await ev(() => sgLinkTo('Digital', 1, 'a'));
   c = await comps();
-  const cf = await ev(() => window.__confirms.join('|'));
-  ok('不同的欄位先列出來問；取消 → 什麼都不改', /限溫/.test(cf) && /105/.test(cf) && !c[1]._spec_link && c[1]['Limit(C)'] === 105 && c[0].SpecFile.name === 'LM706.pdf', cf);
-  await ev(() => { window.__yes = true; sgLinkTo('Digital', 1, 'a'); });
-  c = await comps(); s = await specs();
-  ok('確定 → 用來源的限溫；規格書合併成兩份、兩邊相同；來源空的高度由這顆補', c[1]._spec_link === 'a' && c[1]['Limit(C)'] === 125 && c[0].SpecFile.length === 2 && c[1].SpecFile.length === 2 && s['LM706-3V3'].heatSourceHeight === '9' && s['LM706-1V8'].epadSize === '4×4', { c, s });
-  ok('瓦數不動', c[1]['Power(W)'] === 1.2);
+  ok('規格書合併成兩份、兩邊相同', c[1]._spec_link === 'a' && c[0].SpecFile.length === 2 && JSON.stringify(c[0].SpecFile) === JSON.stringify(c[1].SpecFile), c);
+  ok('兩顆的其他欄位、TH/ME 頁內容完全不變，也不必問', JSON.stringify(c.map(strip)) === JSON.stringify(d0) && JSON.stringify(await specs()) === t0 && await ev(() => window.__confirms.length === 0), c);
+  ok('BF IC 顆數（類型 BFIC 的數量加總）仍是 24', c.filter(x => x.Type === 'BFIC').reduce((n, x) => n + x.Qty, 0) === 24);
+  const pd = PB(); pd.P.digital_data[1].SpecFile = { path: 'SPEC/Q/LM706.pdf', name: 'LM706.pdf' }; await load(pd);
+  await ev(() => { window.__yes = false; sgLinkTo('Digital', 1, 'a'); }); c = await comps();
+  ok('同檔名、不同檔 → 先問；取消什麼都不改', await ev(() => /LM706\.pdf/.test(window.__confirms.join())) && !c[1]._spec_link && c[1].SpecFile.path === 'SPEC/Q/LM706.pdf', c[1]);
+  await ev(() => { window.__yes = true; sgLinkTo('Digital', 1, 'a'); }); c = await comps();
+  ok('確定 → 用來源那一份', c[1].SpecFile.path === 'SPEC/P/LM706.pdf', c[1]);
 
-  console.log('\n[E] 引用端被別的工具改過');
-  const p2 = P(); Object.assign(p2.P.digital_data[1], { _spec_link: 'a', Type: 'DC-DC', 'Limit(C)': 95, Limit_Ref: 'Tj', Rth: RTH, SpecFile: sf('LM706.pdf') }); p2.P.thermal_specs['LM706-1V8'] = { heatSourceSize: '10×10', heatSourceHeight: '3', epadSize: '4×4' };
+  console.log('\n[E] 兩邊規格書不同');
+  const p2 = P(); Object.assign(p2.P.digital_data[1], { _spec_link: 'a', Type: 'LDO', 'Limit(C)': 95, SpecFile: sf('old.pdf') });
   await load(p2);
-  const e1 = await ev(() => ({ t: document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr').textContent, l: sgProjectData.digital_data[1]['Limit(C)'], d: hasUnsavedEdits() }));
-  ok('標「↻ 與來源不同 (1)」、載入不動資料、不算未存變更', /與來源不同 \(1\)/.test(e1.t) && e1.l === 95 && !e1.d, e1);
+  const e1 = await ev(() => ({ t: document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr').textContent, f: sgProjectData.digital_data[1].SpecFile.name, d: hasUnsavedEdits() }));
+  ok('標「↻ 規格書與來源不同」、載入不動資料、不算未存變更', /規格書與來源不同/.test(e1.t) && e1.f === 'old.pdf' && !e1.d, e1);
   await ev(() => sgLinkPull('Digital', 1)); c = await comps();
-  ok('按了 → 拿來源的值', c[1]['Limit(C)'] === 125 && await ev(() => sgLinkDiff(sgProjectData.digital_data[1], sgProjectData.digital_data[0]).length) === 0);
+  ok('按了 → 只換規格書', c[1].SpecFile.name === 'LM706.pdf' && c[1].Type === 'LDO' && c[1]['Limit(C)'] === 95, c[1]);
 
   console.log('\n[F] 解除、刪除來源、來源不存在、循環');
   await ev(() => { sgLinkTo('Digital', 2, 'a'); }); c = await comps();
@@ -140,9 +143,9 @@ function ok(name, cond, extra) {
   const loop = await ev(() => { const r = sgLinkTo('Digital', 0, 'b'); return { r, l: sgProjectData.digital_data[0]._spec_link }; });
   ok('來源不能反過來引用自己的引用者', loop.r === false && !loop.l, loop);
   await ev(() => sgDeleteComp('Digital', 0)); c = await comps();
-  ok('刪除來源 → 第一個引用者接手、規格都還在', c.length === 2 && !c[0]._spec_link && c[1]._spec_link === 'b' && c[0]['Limit(C)'] === 125 && c[0].SpecFile, c);
+  ok('刪除來源 → 第一個引用者接手、規格書都還在', c.length === 2 && !c[0]._spec_link && c[1]._spec_link === 'b' && c[0]['Limit(C)'] === 95 && c[0].SpecFile, c);
   await ev(() => sgLinkDetach('Digital', 1)); c = await comps();
-  ok('解除共用 → 值保留、可以各自改', !c[1]._spec_link && c[1]['Limit(C)'] === 125 && await ev(() => !!document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr').querySelector('td.sg-limit-col input')));
+  ok('解除共用 → 規格書保留、可以各自上傳', !c[1]._spec_link && !!c[1].SpecFile && c[1]['Limit(C)'] === 100 && await ev(() => !document.querySelector('.sg-drag-h[data-cat="Digital"][data-idx="1"]').closest('tr').querySelector('.sg-spec-up').disabled), c[1]);
   const p3 = P(); p3.P.digital_data[1]._spec_link = 'zzz'; await load(p3);
   const f = await ev(async () => { const r = { m: sgLinkMaster(sgProjectData.digital_data[1]), d: hasUnsavedEdits() }; sgProjectData.digital_data[1].Qty = 5; await saveAllTabs(); r.s = window.__db.projects.P.digital_data[1]; return r; });
   ok('來源不存在 → 當作沒有引用；存檔時清掉標記', f.m === null && !f.d && f.s.Qty === 5 && !('_spec_link' in f.s), f);
@@ -151,14 +154,12 @@ function ok(name, cond, extra) {
   await load(P());
   const g = await ev(async () => { sgLinkTo('Digital', 1, 'a'); await saveAllTabs(); const d = window.__db.projects.P; const tree = sgBuildProjectTree(window.__db.projects, 'Digital');
     return { c: d.digital_data[1], t: d.thermal_specs['LM706-1V8'], carry: '_spec_link' in sgCarrySrc(d.digital_data[1]), ok: Array.isArray(tree) }; });
-  ok('存檔：引用端自己身上就有完整的值（5G-RRU 直接讀得到）', g.c._spec_link === 'a' && g.c['Limit(C)'] === 125 && g.c.SpecFile && g.c.R_jc !== undefined && g.t.epadSize === '4×4', g);
+  ok('存檔：引用端只多了規格書與標記', g.c._spec_link === 'a' && g.c.SpecFile.name === 'LM706.pdf' && !('Limit(C)' in g.c) && !g.c.Type && !g.c.Rth && !(g.t && g.t.epadSize), g);
   ok('快選到別的專案不帶 _spec_link', g.carry === false);
   const p4 = P(); p4.P.digital_data[0].TV_ID_mil = p4.P.digital_data[0].TV_Qty = 'N/A'; p4.P.digital_data[1].TV_Qty = 9; p4.P.digital_data[1]._spec_link = 'a'; p4.P.thermal_specs = {};
   await load(p4);
-  const h = await ev(() => { switchTab('complist'); const q = n => { const t = document.querySelector(`#comp-container tr[data-speckey="${n}"] td.heat-source-col`); return [!!t.querySelector('input[data-field="epadSize"]'), !!t.querySelector('.epad-miss')].join(); }; const i0 = [q('LM706-3V3'), q('LM706-1V8')];
-    const i = document.querySelector('#comp-container tr[data-speckey="LM706-3V3"] input[data-field="epadSize"]'); if (i) { i.value = '5×5'; i.onchange(); } return i0; });
-  await page.waitForTimeout(50);
-  ok('只有引用端有 Thermal Via → 來源那列也出現必填欄；填了兩列都解除', h[0] === 'true,true' && h[1] === 'false,true' && await ev(() => epadMissList().length) === 0, h);
+  const h = await ev(() => { switchTab('complist'); return ['LM706-3V3', 'LM706-1V8'].map(n => !!document.querySelector(`#comp-container tr[data-speckey="${n}"] input.epad-miss[data-field="epadSize"]`)); });
+  ok('E-PAD 必填各看各的：只有填了 TH Via 的那一列要填', !h[0] && h[1], h);
   await load(P(), true);
   const ro = await ev(() => { const btn = document.querySelector('.sg-link-btn'); btn.click(); return { dis: btn.disabled, open: document.getElementById('sg-link-modal').style.display, dup: document.getElementById('sg-link-dup').style.display, act: document.querySelectorAll('#sg-link-list button').length, r: sgLinkTo('Digital', 1, 'a') }; });
   ok('未解鎖：視窗可以看，沒有引用／再建一筆', !ro.dis && ro.open === 'flex' && ro.dup === 'none' && ro.act === 0 && ro.r === false, ro);
