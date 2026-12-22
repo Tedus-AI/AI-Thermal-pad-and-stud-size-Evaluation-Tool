@@ -55,6 +55,19 @@ async function _fetchT(url, init, ms) {
   }
 }
 
+/* 共用編輯鎖以帳號為準，兩個工具可以由同一個人同時開著 → lock.holds 記「哪個工具持有到什麼時候」。
+   一個工具放鎖（存完自動放、閒置、關頁）只拿掉自己那一份，另一個還在編輯的話鎖要留著；
+   原本整把刪掉 → 另一個工具被踢出編輯狀態、存檔被擋。兩個 repo 同一段，只有 LOCK_TOOL 不同。 */
+const LOCK_TOOL = 'AI-Thermal';
+function _otherHolds(lock) {   // 另一個工具（5G-RRU）還沒過期的持有；沒有 holds 的鎖＝舊版前端寫的 → 空
+  const out = {}, now = Date.now(), h = (lock && lock.holds) || {};
+  Object.keys(h).forEach(t => { if (t !== LOCK_TOOL && Date.parse(h[t]) > now) out[t] = h[t]; });
+  return out;
+}
+function _latestHold(holds) {
+  return Object.keys(holds).map(t => holds[t]).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+}
+
 const graphDb = {
   /* ─── MSAL Initialization ─────────────────────────────── */
   async initMsal() {
@@ -405,16 +418,21 @@ const graphDb = {
         // Lock expired — we can take it over
       }
       const expiresAt = new Date(now.getTime() + SHAREPOINT_CONFIG.lockTimeoutMinutes * 60 * 1000);
+      const own = existingLock && existingLock.lockedByEmail === msalAccount.username;
+      const others = own ? _otherHolds(existingLock) : {};   // 同一個人在另一個工具也解鎖著
+      const holds = { ...others, [LOCK_TOOL]: expiresAt.toISOString() };
       const next = {
         lockedBy: msalAccount.name,
         lockedByEmail: msalAccount.username,
         lockedAt: now.toISOString(),
-        expiresAt: expiresAt.toISOString()
+        expiresAt: _latestHold(holds),   // 兩個工具的逾時不同（10／60 分鐘）→ 取晚的，不可互相縮短
+        holds
       };
       // 續約自己的鎖時，系統管理員的請離旗標要原樣帶著（不可續約一次就把請離要求洗掉）：
       // 輪詢先看旗標、再續約，但兩次讀檔之間（或 412 重讀後）旗標才出現的話，只有這裡留得住它。
       // 重新解鎖（不是續約）→ 新的編輯期間，不沿用上一次留下的旗標。與 5G-RRU 的 graphDb 同一段。
-      if (renewing && existingLock && existingLock.lockedByEmail === msalAccount.username && existingLock.evictRequested) {
+      // 例外：另一個工具還持有 → 請離要求是給這個人的，還沒處理完，照樣留著。
+      if (own && (renewing || Object.keys(others).length) && existingLock.evictRequested) {
         next.evictRequested = true;
         next.evictBy = existingLock.evictBy;
         next.evictAt = existingLock.evictAt;
@@ -436,7 +454,13 @@ const graphDb = {
       // skipWrite 不動別人的鎖與資料（避免用過期快取整檔回寫蓋掉對方）。
       await this._withOptimisticWrite((cache) => {
         if (cache.lock && cache.lock.lockedByEmail === msalAccount.username) {
-          delete cache.lock;
+          const others = _otherHolds(cache.lock);
+          if (Object.keys(others).length) {   // 自己在另一個工具還在編輯 → 只放掉這個工具的
+            cache.lock.holds = others;
+            cache.lock.expiresAt = _latestHold(others);
+          } else {
+            delete cache.lock;
+          }
           return {};
         }
         return { skipWrite: true };
@@ -668,7 +692,7 @@ const graphDb = {
   _specSafe(s) {
     return String(s == null ? '' : s)
       .replace(/[\\/:*?"<>|#%]/g, '_')     // SharePoint 非法字元 + 會破壞 URL 的 # %
-      .replace(/[ -]/g, '')
+      .replace(/[\u0000-\u001f]/g, '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 100) || '_';

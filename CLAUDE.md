@@ -30,7 +30,7 @@
       //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front, radome_mm, stack_top, base_h_mm, rear_cav_mm, front_cav_mm, ant_front_mm }，兩面的鰭片規格（製程、air gap、厚度）、安全係數 margin、基座等效 K base_k 與擴散溫差 spread_dT 在 rear／front 裡）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
       //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize），永遠不寫
-      //                     param_temp, param_temp_custom,
+      //                     param_temp, param_temp_custom（⚠ 5G-RRU **唯讀**：跟它的環境溫度 T_amb 不同時提醒「套用」）,
       //                     param_backoff, param_backoff_rt,
       //                     param_duplex, param_duplex_rt,
       //                     tcPlacement,
@@ -57,6 +57,7 @@
                                 // 型號／k／廠商可參照 TIM 管理工具，見下方「TIM 型號目錄」）
   "login_history":   { "<id>": { name, email, at, tool } },  // 登入稽核：兩個工具都寫（tool: 'AI-Thermal'／'5G-RRU'），管理面板查詢用
   "lock":            { lockedBy, lockedByEmail, lockedAt, expiresAt,
+                       holds?: { 'AI-Thermal'?: iso, '5G-RRU'?: iso },   // 同一個人兩個工具各自持有到什麼時候；expiresAt＝最晚的那個（規則 8）
                        evictRequested?, evictBy?, evictAt? },   // 共用 SharePoint 編輯鎖（兩個工具同一把）；請離旗標見規則 7
   "version":         <number>   // 每次寫入遞增（兩個工具都要）：讀到比手上舊的不採用＝防版本回退；本機檔模式靠它偵測別人寫過檔
 }
@@ -697,6 +698,15 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
 - 契約測試：`tests/sg-head-layout.test.js`（Tab1 高度 ≤ 200px、兩列對齊、環溫自訂、1920／1536／1366／1200；
   其他三頁卡片 ≤ 100px、工具列一行、不被右側工具列蓋住、TH/ME 匯出併入卡片、驗證頁規則兩行）。
 
+#### Pd 加總（`sgPdSum`／`sgPdChipsHtml`）：改了立刻更新、沒填不當 0
+
+高溫／常溫條件右邊的 RF／Digital／PWR／Total：
+- 改瓦數、數量 → `sgRefreshPdTotals` 只換那八格（原本要重新載入或新增元件才會變；整頁不重繪，游標不跳）。
+- **沒填的不可默默當 0 W**：整類沒填 → 「未填」、部分沒填 → 「216 W 缺3」、Total 標 ＊，琥珀虛線（`.is-miss`）＋tooltip 寫缺幾列、哪個條件。
+  數量明確填 0 的不算（原本 `|| 1` 會把 0 顆算成 1 顆）。
+- 驗證頁：估值沒填時 `pd_est` 存成 0 → `vdRowCalc` 不算誤差（原本判「偏低 100%」❌）。
+- 契約測試：`tests/pd-total.test.js`（也含限溫疑似範例值橫幅與「確認」鈕的版面）。
+
 #### 專案頻段 FR1／FR2（`projects[id].band`）—— Backoff／Duplex 只屬於 FR1
 
 使用者要求：新增專案時選這案子是 FR1 還是 FR2，FR2 就不填 Backoff 與 Duplex Mode。
@@ -943,6 +953,12 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
    重新解鎖再存（見其 CLAUDE.md「系統管理員請離」）。
    參考實作：本 repo `graphDb.js`（`requestEvict`/`forceReleaseLock`）＋ `index.html`（`_handleEviction`、
    `admin*` 面板）。
+
+8. **同一個人同時開兩個工具：鎖不可互踢（`lock.holds`）**：鎖以帳號（email）為準，兩個工具可以由同一個人同時解鎖。
+   `acquireLock` 記自己那一份 `holds[LOCK_TOOL]`、保留另一個工具還沒過期的那一份，`expiresAt` 取晚的（不互相縮短：5G-RRU 10 分鐘、AI-Thermal 60 分鐘）；
+   `releaseLock` 只拿掉自己那一份，另一份還有效就留著鎖（連同請離旗標），都沒有了才刪掉整把。`_maintainLock` 續約看**自己那一份**的到期時間。
+   原本放鎖就整把刪掉 → AI-Thermal 每次存檔（存完會放鎖）都把同一個人在 5G-RRU 的編輯狀態踢掉、存檔被擋，反過來 5G-RRU 閒置放鎖也一樣。
+   沒有 `holds` 的鎖＝舊版前端寫的，照原本的行為。`graphDb.js` 兩個 repo 同一段，只有 `LOCK_TOOL` 不同；`tests/lock-holds.test.js` 兩邊逐字相同。
 
 ### 反例（造成 Bug 的寫法）
 
