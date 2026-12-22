@@ -1,7 +1,7 @@
 /*
  * 2R：另一面也散熱（TH/ME 頁「主散熱路徑」旁的 2R 鈕）＋ PCB 等效 K（EE/RF/PWR 頁分類標題列）—— headless 驗證
  * ---------------------------------------------------------------------------
- * 使用者決定（2026-12）：要不要分兩邊由使用者逐顆選，工具只提示、不自動套用；PCB 用等效 K（依層數的對照表）。
+ * 使用者決定（2026-12）：要不要分兩邊由使用者逐顆選，工具只提示、不自動套用；PCB 用等效 K（選層數 → 依銅厚、殘銅率、板厚自動算）。
  *   [A] 鈕的狀態：灰（單邊）、虛線（可以分兩邊的提示、資料不變）、沒有鈕（Metal Face／None）
  *   [B] 選「散到空氣」→ 寫 path2、缺的資料列出來（在哪一頁填）、E-PAD 欄出現、補齊後變實心
  *   [C] 選「再接 TIM＋散熱器」→ 類型＋型號；改回單邊 → 三個 key 都刪掉
@@ -69,7 +69,7 @@ const PROJ = { project_name: '2R', band: 'FR2', global_params: {}, pcb_thickness
   ok('確定 → path2 = air、鈕變琥珀（還缺資料）、E-PAD 欄出現', (await spec('BF_IC')).path2 === 'air' && b.cls === 'is-warn' && /還缺/.test(b.tip) && await page.evaluate(() => !!document.querySelector('tr[data-speckey="BF_IC"] [data-field=epadSize]')), b);
   await page.evaluate(() => { const i = document.querySelector('tr[data-speckey="BF_IC"] [data-field=epadSize]'); i.value = '6*6'; i.dispatchEvent(new Event('change', { bubbles: true })); });
   await page.evaluate(() => { switchTab('specgen'); });
-  await page.selectOption('#sg-pcbk-RF-sel', '35');
+  await page.selectOption('#sg-pcbk-RF-sel', '12');
   await page.evaluate(() => { switchTab('complist'); });
   ok('補齊 E-PAD 與 PCB 等效 K → 實心藍', (await btn('BF_IC')).cls === 'is-on', await btn('BF_IC'));
 
@@ -85,16 +85,28 @@ const PROJ = { project_name: '2R', band: 'FR2', global_params: {}, pcb_thickness
 
   console.log('\n[D] PCB 等效 K');
   await page.evaluate(() => switchTab('specgen'));
-  ok('選項＝層數對照表', await page.evaluate(() => [...document.getElementById('sg-pcbk-Digital-sel').options].map(o => o.textContent).join('|') === '未設定|10（2 層）|14（4 層）|20（6 層）|25（8 層）|35（10～12 層）|自訂…'));
+  ok('選項＝層數＋直接填', await page.evaluate(() => [...document.getElementById('sg-pcbk-Digital-sel').options].map(o => o.textContent).join('|') === '未設定|2 層|4 層|6 層|8 層|10 層|12 層|14 層|16 層|18 層|20 層|直接填 K…'));
+  const kt = c => page.evaluate(c => (document.getElementById('sg-pcbk-' + c + '-k') || {}).textContent, c);
+  const k20 = await kt('RF'); await page.selectOption('#sg-pcbt-RF-sel', '1.6'); const k16 = await kt('RF');
+  ok('自動算：12 層 2.0 mm ＝ 28.6、板厚改 1.6 → 35.6（跟著變）；只存疊構、不存結果', /28\.6/.test(k20) && /35\.6/.test(k16) && await page.evaluate(() => JSON.stringify(sgProjectData.pcb_k.RF) === '{"n":12,"out":1,"in":0.5,"cu":60}'), [k20, k16]);
+  await page.selectOption('#sg-pcbt-RF-sel', '2'); await page.selectOption('#sg-pcbk-Digital-sel', '8');
+  ok('這個分類沒設板厚 → 寫出原因', /還沒設定 PCB 板厚/.test(await kt('Digital')), await kt('Digital'));
+  await page.click('#sg-pcbk-RF-cu'); await page.selectOption('#pk-in', '1'); await page.fill('#pk-cu', '120');
+  const pkBad = await page.evaluate(() => document.getElementById('pk-save').disabled);
+  await page.fill('#pk-cu', '70'); await page.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/pk-modal.png' }); await page.click('#pk-save');
+  ok('銅厚／殘銅率：不合理不能按確定、改了 K 跟著變、換層數照舊', pkBad && /56\.9/.test(await kt('RF')) && await page.evaluate(() => { const s = document.getElementById('sg-pcbk-RF-sel'); s.value = '10'; s.onchange(); return JSON.stringify(sgProjectData.pcb_k.RF) === '{"n":10,"out":1,"in":1,"cu":70}'; }), await kt('RF'));
+  await page.evaluate(() => { sgPcbKSet('RF', { n: 12, out: 1, in: 0.5, cu: 60 }); sgPcbKRefresh('RF'); });
   await page.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/p2-ee.png' });
+  for (const w of [1366, 1200]) { await page.setViewportSize({ width: w, height: 860 }); ok(w + '：標題列放得下板厚＋等效 K', await page.evaluate(() => [...document.querySelectorAll('.sg-comp-category-header')].every(h => h.scrollWidth <= h.clientWidth && [...h.querySelectorAll('.sg-pcbt')].every(e => e.getBoundingClientRect().right <= h.getBoundingClientRect().right)))); }
+  await page.setViewportSize({ width: 1536, height: 860 });
   await page.selectOption('#sg-pcbk-Digital-sel', 'custom'); await page.fill('#sg-pcbk-Digital-v', '900'); await page.dispatchEvent('#sg-pcbk-Digital-v', 'change');
-  const bad = await page.evaluate(() => (sgProjectData.pcb_k || {}).Digital);
+  const bad = await page.evaluate(() => sgProjectData.pcb_k.Digital === 900);
   await page.fill('#sg-pcbk-Digital-v', '42'); await page.dispatchEvent('#sg-pcbk-Digital-v', 'change');
-  ok('自訂：不合理不寫、合理才寫', bad === undefined && await page.evaluate(() => sgProjectData.pcb_k.Digital === 42 && document.getElementById('sg-pcbk-Digital-v').value === '42'));
+  ok('自訂：不合理不寫、合理才寫', !bad && await page.evaluate(() => sgProjectData.pcb_k.Digital === 42 && document.getElementById('sg-pcbk-Digital-v').value === '42'));
   ok('改了算未存變更', await page.evaluate(() => hasUnsavedEdits()));
   await page.evaluate(async () => { _ensureLockBeforeWrite = async () => true; await saveAllTabs(); });
   const db = await page.evaluate(() => window.__db.projects.p);
-  ok('存檔：pcb_k 與 path2 寫進專案', JSON.stringify(db.pcb_k) === '{"Digital":42,"RF":35}' && db.thermal_specs.BF_IC.path2 === 'air', [db.pcb_k, db.thermal_specs.BF_IC]);
+  ok('存檔：pcb_k 與 path2 寫進專案', JSON.stringify(db.pcb_k) === '{"Digital":42,"RF":{"cu":60,"in":0.5,"n":12,"out":1}}' && db.thermal_specs.BF_IC.path2 === 'air', [db.pcb_k, db.thermal_specs.BF_IC]);
   await page.selectOption('#sg-pcbk-Digital-sel', '');
   ok('未設定 → 刪 key', await page.evaluate(() => !('Digital' in sgProjectData.pcb_k)));
 

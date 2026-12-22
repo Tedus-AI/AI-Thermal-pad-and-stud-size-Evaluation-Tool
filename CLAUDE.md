@@ -43,7 +43,7 @@
       //                           **5G-RRU 一律要在這裡設定**（FR1、FR2 都是；它已拿掉 t_PCB，沒設定就擋計算），見「PCB 板厚」）
       //                     thermal_specs[元件].path2（2R：另一面也散熱）＝'air'（經 via 到 PCB、散到空氣）｜'tim'（再接 TIM＋散熱器，
       //                           另有 path2Tim＝Grease／Pad／Putty、path2Model＝tim_library 型號名）；沒有 key＝單邊，
-      //                     pcb_k（PCB 沿板面方向的等效 K，W/m·K：{ RF, Digital, PWR }，跟 pcb_thickness 同一個形狀；沒有 key＝沒設定），
+      //                     pcb_k（PCB 沿板面方向的等效 K：{ RF, Digital, PWR }，每個分類＝疊構 { n 層數, out／in 外層／內層銅厚 oz, cu 殘銅率 % }（K 照板厚當場算，ViaCalc.pcbKOf）或一個數字（直接填的 W/m·K）；沒有 key＝沒設定），
       // AI-Thermal Tab3 寫: validation_data, vd_hidden_components,
       //                    vd_ta（比對環溫 °C；只有手動指定才有值，null／沒有 key＝取專案環溫 param_temp）
       // global_params 兩邊都會碰（key set 幾乎重疊但不完全相同，例如 Draft_Angle 只有 RRU 有）
@@ -721,9 +721,11 @@ Thermal-Test-Report-Builder 比對頁的 `SIM_DEV_*` **數值一致，改門檻�
   - 視窗裡的清單（`p2Checks`）寫出 θJC、via、E-PAD、板厚、等效 K 各自有沒有、在哪一頁填。缺資料照樣可以先選：**5G-RRU 在補齊之前照單邊算**（Tj 偏高、偏保守），不擋計算。
   - 有 2R 鈕的下拉用自己的小箭頭（原生箭頭 16px 會把「Thermal Via」截掉，17 吋）。唯讀時可以打開看、不能改。
 - **判斷的單一事實來源 `ViaCalc.path2Of`**（兩邊逐字相同的 `viaCalc.js`）；5G-RRU 的計算（`twoR.js`、分流公式）見它的 CLAUDE.md「2R」一節。
-- **PCB 等效 K**：EE/RF/PWR 頁分類標題列第二個下拉（`sgPcbKHtml`），選項＝使用者提供的層數對照表 `ViaCalc.PCB_K`（2 層 10、4 層 14、6 層 20、8 層 25、10～12 層 35）＋自訂。
-  規則跟 `pcb_thickness` 同一套（沒設定刪 key、不認得的值照原字顯示、碰過才寫、Excel 多一列）。只有選了 `'air'` 的元件會用到。
-  ⚠ 是**沿板面方向**的值；對照表是概略值 —— 銅量相同時板子越厚 K 越低（≈ 385 × 殘銅率 × 銅總厚 ÷ 板厚），厚板用自訂。
+- **PCB 等效 K**（使用者決定 2026-12：自動算）：EE/RF/PWR 頁分類標題列第二個下拉（`sgPcbKHtml`）選層數 → 存疊構 `{ n, out, in, cu }`，K 由 `ViaCalc.pcbKOf` 照同一列的
+  PCB 板厚**當場算、不存結果**（板厚改了自動跟著變）；旁邊「1/0.5 oz · 60%」鈕開小視窗改銅厚與殘銅率（`sgPcbKOpen`，按確定才寫；換層數時照舊）；「直接填 K…」→ 存一個數字。
+  K ＝ [385 × 殘銅率 × 銅總厚 ＋ 0.3 × 其餘] ÷ 板厚，銅總厚 ＝ 35 µm × (2 × 外層 oz ＋ (層數 − 2) × 內層 oz)；預設 1／0.5 oz、60%（1.6 mm 板跟使用者原本的層數對照表接近；
+  **不要改回固定對照表**：12 層 2.4 mm 只有約 24，查表填 35 會高估攤熱）。沒設板厚 → 寫出原因、5G-RRU 照單邊算。
+  其他規則跟 `pcb_thickness` 同一套（沒設定刪 key、不認得的值照原字顯示、碰過才寫、Excel 多一列）。只有選了 `'air'` 的元件會用到；是**沿板面方向**的值。
 - 匯出：主散熱路徑後面加「＋另一面…」；Thermal Via 頁的說明與 Excel「5G-RRU 基板熱阻採用」寫另一面會用這個 K_eff。
 - 契約測試：`tests/path2-2r.test.js`；規則本身在共用的 `viaCalc.js`（5G-RRU `tests/two-r.unit.test.js`）。
 

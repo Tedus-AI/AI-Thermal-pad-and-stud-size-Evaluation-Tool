@@ -274,7 +274,7 @@
      ＋pcb_thickness[RF|Digital|PWR]（AI-Thermal EE/RF/PWR 頁三個分類標題列的 PCB 板厚，板厚的主要來源）
      ＋global_params.t_PCB（5G-RRU 參數控制台寫，該分類沒有設定板厚時才用）。這裡只讀，不寫任何東西。 */
 
-  /* 這個分類的 PCB 板厚（mm；pcb_k＝PCB 等效 K 也是同一個形狀，用同一個函式讀）：pcb_thickness 是 { RF, Digital, PWR }；cat 吃得下兩個工具的寫法
+  /* 這個分類的 PCB 板厚（mm；PCB 等效 K 見 pcbKOf）：pcb_thickness 是 { RF, Digital, PWR }；cat 吃得下兩個工具的寫法
      （'RF'／'rf'／'rf_data'、'Digital'／'digital'、'PWR'／'pwr'）。沒有設定、不是正數 → null */
   function pcbOf(pcbThickness, cat) {
     if (!pcbThickness || typeof pcbThickness !== 'object') return null;
@@ -454,8 +454,28 @@
     out.text = under ? '頂面也接 TIM＋另一面的散熱器' : '另一面經 via 到 PCB，' + (mode === 'tim' ? '再過 TIM 到另一面的散熱器' : '由板子散到空氣');
     return out;
   }
-  /* PCB 平面方向的等效 K（W/m·K）：依層數的常用值（使用者提供的對照表 2026-12；等效等向 K，不是純銅層的 Kxy） */
-  var PCB_K = [{ n: '2 層', k: 10 }, { n: '4 層', k: 14 }, { n: '6 層', k: 20 }, { n: '8 層', k: 25 }, { n: '10～12 層', k: 35 }];
+  /* PCB 沿板面方向的等效 K（W/m·K，使用者決定 2026-12：自動算，不用固定的層數對照表 —— 銅量相同時板子越厚 K 越低）
+       K = [ K_Cu × 殘銅率 × 銅總厚 ＋ K_FR4 × (板厚 − 殘銅率 × 銅總厚) ] ÷ 板厚，銅總厚 = 35 µm × (2 × 外層 oz ＋ (層數 − 2) × 內層 oz)
+     pcb_k[RF|Digital|PWR]（AI-Thermal 寫）＝ { n: 層數, out: 外層 oz, in: 內層 oz, cu: 殘銅率 % } → 照板厚當場算（不存結果）；
+     或一個數字＝使用者直接填的 K。出廠預設 1 oz／0.5 oz／60%：1.6 mm 板 → 2／4／6／8／10／12 層 ≈ 10／15／21／26／31／36（跟使用者原本的對照表接近）。
+     回傳 null（沒設定）或 { k（算不出來＝null）, auto, bad（不認得的值）, n, out, in, cu, tCu（mm）, t, text, why } */
+  var OZ_MM = 0.035, PCB_LAYERS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], PCB_CU_DEF = { out: 1, in: 0.5, cu: 60 };
+  function pcbKCalc(s, t) {
+    var tCu = OZ_MM * (Math.min(2, s.n) * s.out + Math.max(0, s.n - 2) * s.in), e = tCu * s.cu / 100;
+    return { tCu: tCu, k: t > 0 && tCu < t ? (K_CU * e + K_FR4 * (t - e)) / t : null };
+  }
+  function pcbKOf(pcbK, pcbThickness, cat) {
+    var c = String(cat || '').toLowerCase().replace(/_data$/, ''), key = c === 'rf' ? 'RF' : c === 'digital' ? 'Digital' : c === 'pwr' ? 'PWR' : null;
+    var v = key && pcbK && typeof pcbK === 'object' ? pcbK[key] : null;
+    if (v === undefined || v === null || v === '') return null;
+    if (typeof v !== 'object') return pos(v) ? { k: pos(v), auto: false, text: '直接填的值' } : { k: null, auto: false, bad: true, why: '不認得的值' };
+    var s = { n: pos(v.n), out: pos(v.out), in: pos(v.in), cu: pos(v.cu) };
+    if (!s.n || !s.out || !s.in || !s.cu || s.cu > 100) return { k: null, auto: false, bad: true, why: '不認得的值' };
+    var t = pcbOf(pcbThickness, cat), r = pcbKCalc(s, t);
+    return { k: r.k, auto: true, n: s.n, out: s.out, in: s.in, cu: s.cu, tCu: r.tCu, t: t,
+      text: s.n + ' 層・外層 ' + s.out + ' oz／內層 ' + s.in + ' oz・殘銅率 ' + s.cu + '%',
+      why: r.k ? '' : t ? '銅層總厚 ' + Math.round(r.tCu * 1000) + ' µm 超過板厚' : '還沒設定 PCB 板厚' };
+  }
 
   var api = {
     K_CU: K_CU, K_FR4: K_FR4, EDGE: EDGE, MIL: MIL, HEX: HEX,
@@ -467,7 +487,8 @@
     MISS_LABEL: MISS_LABEL, KEFF_NEED: KEFF_NEED, CHECK_MAX: CHECK_MAX,
     specKey: specKey, parseLW: parseLW, tvNum: tvNum, specFor: specFor, pcbOf: pcbOf, resolve: resolve, missLabel: missLabel,
     keffForComp: keffForComp, rint: rint, reasonText: reasonText,
-    rjcOf: rjcOf, path2Of: path2Of, PCB_K: PCB_K,
+    rjcOf: rjcOf, path2Of: path2Of,
+    pcbKOf: pcbKOf, PCB_LAYERS: PCB_LAYERS, PCB_CU_DEF: PCB_CU_DEF,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ViaCalc = api;

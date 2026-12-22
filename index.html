@@ -656,7 +656,11 @@
   .p2-opt input { margin-top: 4px; flex: 0 0 auto; }
   .p2-opt b { display: block; color: #0f1b2d; } .p2-opt small { color: #475569; line-height: 1.5; }
   .p2-tim { display: flex; gap: 8px; margin: 0 0 8px; } .p2-tim label { flex: 1; text-align: left; font-size: 13px; color: #334155; }
-  .p2-tim select { width: 100%; height: 34px; }
+  .p2-tim select, .p2-tim input { width: 100%; height: 34px; box-sizing: border-box; }
+  .p2-tim input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 8px; } .p2-tim input.miss { border-color: #dc2626; }
+  .sg-pcbk-val { color: #fff; white-space: nowrap; }
+  .sg-pcbk-btn { height: 26px; padding: 0 9px; border: 1px solid rgba(255,255,255,.6); border-radius: 999px; background: transparent; color: #fff; font-size: .78rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .sg-pcbk-btn:hover { background: rgba(255,255,255,.18); }
   .p2-chk { margin: 0; padding: 8px 12px; list-style: none; border: 1px solid #e2e8f0; border-radius: 10px; text-align: left; font-size: 13px; line-height: 1.75; color: #334155; }
   .p2-chk .miss { color: #8a4b00; font-weight: 600; }
   .comp-table .heat-dir-legacy-hint {
@@ -5936,6 +5940,17 @@
 
 <!-- 熱阻（θ/Ψ）編輯視窗：一顆 IC 可有多筆不同標法，逐列記錄類型／數值／測試條件，
      並可指定一筆為「主要」（表格欄位優先顯示該筆） -->
+<!-- PCB 等效 K 的銅厚與殘銅率（EE/RF/PWR 頁分類標題列開啟） -->
+<div id="pk-modal" class="lock-modal-overlay" style="display:none" onclick="if(event.target===this)sgPcbKClose()">
+  <div class="lock-modal-box" style="max-width:560px;width:94vw;" role="dialog" aria-labelledby="pk-title">
+    <h3 class="lock-modal-title" id="pk-title">PCB 等效 K：銅厚與殘銅率</h3>
+    <div id="pk-body"></div>
+    <div class="lock-modal-actions">
+      <button id="pk-save" onclick="sgPcbKSave()" class="lock-modal-btn lock-modal-teams-btn">確定</button>
+      <button onclick="sgPcbKClose()" class="lock-modal-btn">取消</button>
+    </div>
+  </div>
+</div>
 <!-- 2R：另一面也散熱（TH/ME 頁主散熱路徑旁的小鈕開啟） -->
 <div id="p2-modal" class="lock-modal-overlay" style="display:none" onclick="if(event.target===this)p2Close()">
   <div class="lock-modal-box" style="max-width:560px;width:94vw;" role="dialog" aria-labelledby="p2-title">
@@ -8439,7 +8454,7 @@ function p2Checks(comp, spec, cat, path, mode, tim) {
     const e = sgParseLW(spec.epadSize), circle = spec.via && spec.via.shape === 'circle' && spec.via.padD;
     add(!!(e || circle), e || circle ? 'E-PAD ' + (circle ? '直徑 ' + spec.via.padD : spec.epadSize) + ' mm' : 'E-PAD 大小：選好後在「元件大小｜E-PAD」那一欄填');
     const t = p2PcbOf(cat, 'pcb_thickness'); add(!!t, t ? viaCatLabel(cat) + ' PCB 板厚 ' + t + ' mm' : viaCatLabel(cat) + ' 的 PCB 板厚：到 EE/RF/PWR 頁的分類標題列設定');
-    if (mode === 'air') { const kp = p2PcbOf(cat, 'pcb_k'); add(!!kp, kp ? viaCatLabel(cat) + ' PCB 等效 K ' + kp + ' W/m·K' : viaCatLabel(cat) + ' 的 PCB 等效 K：到 EE/RF/PWR 頁的分類標題列選層數'); }
+    if (mode === 'air') { const src = viaCompSource(), kp = ViaCalc.pcbKOf(src && src.pcb_k, src && src.pcb_thickness, cat); add(!!(kp && kp.k), kp && kp.k ? viaCatLabel(cat) + ' PCB 等效 K ' + viaFmt(kp.k, 1) + ' W/m·K（' + kp.text + '）' : kp ? viaCatLabel(cat) + ' 的 PCB 等效 K 算不出來：' + kp.why : viaCatLabel(cat) + ' 的 PCB 等效 K：到 EE/RF/PWR 頁的分類標題列選層數'); }
   } else { const e = sgParseLW(spec.heatSourceSize); add(!!e, e ? '元件大小 ' + spec.heatSourceSize + ' mm（頂面 TIM 的接觸面積）' : '元件大小（頂面 TIM 的接觸面積）還沒填'); }
   if (mode === 'tim') {
     add(!!tim, tim ? '另一面的 TIM：' + tim : '另一面的 TIM 還沒選');
@@ -9249,41 +9264,86 @@ function sgPcbTNorm(p) {
   Object.keys(o).sort().forEach(k => { out[k] = o[k]; });
   return out;
 }
-/* ---- PCB 等效 K（`projects[id].pcb_k`，W/m·K）----
-   跟 PCB 板厚同一個形狀 { RF: 35, … }、同一套規則（沒設定＝沒有 key；自訂；不認得的值照原字顯示）。
-   選項＝使用者提供的層數對照表（ViaCalc.PCB_K；等效等向 K）。5G-RRU 算「另一面經 PCB 散到空氣」（2R）時讀它；沒設定 → 那些元件照單邊算。 */
+/* ---- PCB 等效 K（`projects[id].pcb_k`，W/m·K，沿板面方向）----
+   選層數 → 存 { n, out, in, cu }（層數、外層／內層銅厚 oz、殘銅率 %），K 照同一列的 PCB 板厚**當場算**（ViaCalc.pcbKOf，5G-RRU 同一支；不存結果，板厚改了自動跟著變）；
+   「直接填 K」→ 存一個數字。沒設定＝沒有 key；不認得的值照原字顯示、不改掉。5G-RRU 算「另一面經 PCB 散到空氣」（2R）時讀它；沒設定 → 那些元件照單邊算。 */
 let sgPcbKCustom = { pid: null, cats: {} };
-function sgPcbKNorm(p) { return sgPcbTNorm({ pcb_thickness: p && p.pcb_k }); }
+function sgPcbKNorm(p) {   // key 排序（含疊構物件裡面）：改了又改回來不算未存變更
+  const o = sgPcbTNorm({ pcb_thickness: p && p.pcb_k });
+  Object.keys(o).forEach(k => { if (o[k] && typeof o[k] === 'object') o[k] = Object.fromEntries(Object.entries(o[k]).sort(([a], [b]) => a < b ? -1 : 1)); });
+  return o;
+}
+function sgPcbKInfo(cat) { return ViaCalc.pcbKOf(sgProjectData && sgProjectData.pcb_k, sgProjectData && sgProjectData.pcb_thickness, cat); }
+function sgPcbKFormula(i) {
+  return `K ＝ [385 × ${i.cu}% × 銅總厚 ${(i.tCu * 1000).toFixed(0)} µm ＋ FR4 0.3 × 其餘] ÷ 板厚 ${i.t ? i.t + ' mm' : '（未設定）'}` + (i.k ? ` ＝ ${i.k.toFixed(1)} W/m·K` : `：算不出來（${i.why}）`);
+}
 function sgPcbKHtml(cat) {
   if (sgPcbKCustom.pid !== sgProjectId) sgPcbKCustom = { pid: sgProjectId, cats: {} };
-  const label = SG_CAT_MAP[cat].label.split(' ')[0], raw = sgProjectData.pcb_k ? sgProjectData.pcb_k[cat] : undefined;
-  const has = raw !== undefined && raw !== null && raw !== '', v = typeof raw === 'number' && raw > 0 ? raw : null, unknown = has && v === null;
-  const pre = v !== null && ViaCalc.PCB_K.some(x => x.k === v), custom = !unknown && ((v !== null && !pre) || !!sgPcbKCustom.cats[cat]);
-  const sel = unknown ? '__unknown' : custom ? 'custom' : v !== null ? String(v) : '';
-  const opts = [['', '未設定'], ...ViaCalc.PCB_K.map(x => [String(x.k), `${x.k}（${x.n}）`]), ['custom', '自訂…']];
-  if (unknown) opts.push(['__unknown', String(raw) + '（未知值）']);
-  return `<span class="sg-pcbt" id="sg-pcbk-${cat}" title="${escapeAttr(label + ' 那片板子沿板面方向的等效導熱係數（W/m·K），依層數選。對照表是概略值：銅量相同時板子越厚、K 越低，厚板請用「自訂」填換算後的值。只有 TH/ME 頁選了「另一面經 PCB 散到空氣」（2R）的元件會用到；沒設定 → 5G-RRU 那些元件照單邊算。改了要按「儲存」才寫回。')}">` +
-    `<label for="sg-pcbk-${cat}-sel">PCB 等效 K</label><select id="sg-pcbk-${cat}-sel" aria-label="${escapeAttr(label)} PCB 等效 K" onchange="sgOnPcbK('${cat}', this)">` +
+  const label = SG_CAT_MAP[cat].label.split(' ')[0], raw = sgProjectData.pcb_k ? sgProjectData.pcb_k[cat] : undefined, i = sgPcbKInfo(cat);
+  const custom = !!sgPcbKCustom.cats[cat] || !!(i && !i.auto && !i.bad), unknown = !custom && !!(i && i.bad), auto = !custom && i && i.auto ? i : null;
+  const sel = unknown ? '__unknown' : custom ? 'custom' : auto ? String(auto.n) : '', v = custom && i && !i.auto ? i.k : null;
+  const ls = ViaCalc.PCB_LAYERS.slice(); if (auto && !ls.includes(auto.n)) ls.push(auto.n);
+  const opts = [['', '未設定'], ...ls.map(n => [String(n), n + ' 層']), ['custom', '直接填 K…']];
+  if (unknown) opts.push(['__unknown', (typeof raw === 'object' ? JSON.stringify(raw) : String(raw)) + '（未知值）']);
+  const tip = label + ' 那片板子沿板面方向的等效導熱係數。選層數就依銅厚、殘銅率與左邊的 PCB 板厚自動算（板厚改了會跟著變）。只有 TH/ME 頁選了「另一面經 PCB 散到空氣」（2R）的元件會用到；沒設定 → 5G-RRU 那些元件照單邊算。改了要按「儲存」才寫回。' + (auto ? '\n' + auto.text + '\n' + sgPcbKFormula(auto) : '');
+  return `<span class="sg-pcbt" id="sg-pcbk-${cat}" title="${escapeAttr(tip)}">` +
+    `<label for="sg-pcbk-${cat}-sel">PCB 等效 K</label><select id="sg-pcbk-${cat}-sel" aria-label="${escapeAttr(label)} PCB 層數（等效 K）" onchange="sgOnPcbK('${cat}', this)">` +
     opts.map(([a, t]) => `<option value="${escapeAttr(a)}"${a === sel ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('') + '</select>' +
-    (custom ? `<input type="number" id="sg-pcbk-${cat}-v" class="${v === null ? 'miss' : ''}" step="1" min="0.3" max="400" inputmode="decimal" value="${v !== null ? v : ''}" placeholder="必填" aria-label="${escapeAttr(label)} PCB 等效 K（W/m·K）" onchange="sgOnPcbK('${cat}', this)">` : '') + '</span>';
+    (auto ? `<span class="sg-pcbk-val" id="sg-pcbk-${cat}-k">${auto.k ? '＝ ' + auto.k.toFixed(1) + ' W/m·K' : '⚠ ' + escapeHtml(auto.why)}</span>` +
+      `<button type="button" class="sg-pcbk-btn sg-spec-ro" id="sg-pcbk-${cat}-cu" aria-label="${escapeAttr(label)} PCB 銅厚與殘銅率" onclick="sgPcbKOpen('${cat}')">${auto.out}/${auto.in} oz · ${auto.cu}%</button>` : '') +
+    (custom ? `<input type="number" id="sg-pcbk-${cat}-v" class="${v === null ? 'miss' : ''}" step="1" min="0.3" max="400" inputmode="decimal" value="${v !== null ? v : ''}" placeholder="必填" aria-label="${escapeAttr(label)} PCB 等效 K（W/m·K）" onchange="sgOnPcbK('${cat}', this)"><span class="sg-pcbt-unit">W/m·K</span>` : '') + '</span>';
 }
-function sgOnPcbK(cat, el) {
-  if (!sgProjectData || el.value === '__unknown') return;
-  const isSel = el.tagName === 'SELECT', custom = isSel && el.value === 'custom', n = el.value.trim() === '' || custom ? null : Number(el.value);
-  if (n !== null && !(n > 0 && n <= 400)) { el.classList.add('miss'); el.title = '等效 K 要大於 0、不超過 400 W/m·K（這個值沒有寫入）'; return; }
-  if (!custom) {
-    const o = Object.assign({}, sgProjectData.pcb_k || {}); if (n === null) delete o[cat]; else o[cat] = n;
-    sgProjectData.pcb_k = o;
-    if (viaSameAsTab1()) renderAllCategories();   // TH/ME 頁 2R 鈕的「還缺什麼」
-  }
-  if (custom || (!isSel && n === null)) sgPcbKCustom.cats[cat] = true; else delete sgPcbKCustom.cats[cat];
+function sgPcbKSet(cat, v) {
+  const o = Object.assign({}, sgProjectData.pcb_k || {}); if (v === null) delete o[cat]; else o[cat] = v;
+  sgProjectData.pcb_k = o;
+  if (viaSameAsTab1()) renderAllCategories();   // TH/ME 頁 2R 鈕的「還缺什麼」
+}
+function sgPcbKRefresh(cat, focusInput) {
   const box = document.getElementById('sg-pcbk-' + cat);
   if (box) {   // 先拿掉 onchange：移除還沒失焦的輸入框時瀏覽器會再送一次 change，重入會換掉同一個節點
     box.querySelectorAll('select, input').forEach(e => { e.onchange = null; });
     box.outerHTML = sgPcbKHtml(cat);
   }
   applyReadonlyLock();
-  if (custom) { const i = document.getElementById('sg-pcbk-' + cat + '-v'); if (i) i.focus(); }
+  if (focusInput) { const i = document.getElementById('sg-pcbk-' + cat + '-v'); if (i) i.focus(); }
+}
+function sgOnPcbK(cat, el) {
+  if (!sgProjectData || el.value === '__unknown') return;
+  if (el.tagName === 'SELECT') {
+    if (el.value === 'custom') { sgPcbKCustom.cats[cat] = true; sgPcbKRefresh(cat, true); return; }   // 填了數字才寫
+    delete sgPcbKCustom.cats[cat];
+    const i = sgPcbKInfo(cat), d = i && i.auto ? i : ViaCalc.PCB_CU_DEF;   // 換層數：銅厚、殘銅率照舊
+    sgPcbKSet(cat, el.value === '' ? null : { n: Number(el.value), out: d.out, in: d.in, cu: d.cu });
+    sgPcbKRefresh(cat); return;
+  }
+  const n = el.value.trim() === '' ? null : Number(el.value);
+  if (n !== null && !(n > 0 && n <= 400)) { el.classList.add('miss'); el.title = '等效 K 要大於 0、不超過 400 W/m·K（這個值沒有寫入）'; return; }
+  sgPcbKCustom.cats[cat] = true; sgPcbKSet(cat, n); sgPcbKRefresh(cat);
+}
+/* 銅厚與殘銅率的小視窗：按「確定」才寫入 */
+let _pk = null;   // { cat, n, out, in, cu }
+function sgPcbKOpen(cat) {
+  const i = sgPcbKInfo(cat); if (!i || !i.auto) return;
+  _pk = { cat, n: i.n, out: i.out, in: i.in, cu: i.cu };
+  const ro = isProtected ? 'disabled' : '', oz = (id, v, t) => { const l = [0.5, 1, 1.5, 2, 3]; if (!l.includes(v)) l.push(v);
+    return `<label>${t}<select id="pk-${id}" class="cell-select" ${ro} onchange="sgPcbKEdit('${id}', this.value)">${l.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>${x} oz（${+(x * 35).toFixed(1)} µm）</option>`).join('')}</select></label>`; };
+  document.getElementById('pk-body').innerHTML = `<div class="lock-modal-text" style="font-weight:600;">${escapeHtml(viaCatLabel(cat))} 板 · ${i.n} 層</div>` +
+    `<div class="p2-tim">${oz('out', i.out, '外層銅厚')}${oz('in', i.in, '內層銅厚')}<label>平均殘銅率（%）<input id="pk-cu" type="number" min="1" max="100" step="5" value="${i.cu}" ${ro} oninput="sgPcbKEdit('cu', this.value)"></label></div>` +
+    '<div class="p2-chk" id="pk-calc"></div><p class="lock-modal-hint">殘銅率是各層銅箔覆蓋板面的平均比例，不確定就用 60%。這個 K 是沿板面方向的；穿板方向由 Thermal Via 頁的 K_eff 算。</p>';
+  sgPcbKEdit();
+  document.getElementById('pk-save').style.display = isProtected ? 'none' : '';
+  document.getElementById('pk-modal').style.display = 'flex';
+}
+function sgPcbKEdit(k, v) {
+  if (!_pk) return; if (k) _pk[k] = Number(v);
+  const s = { n: _pk.n, out: _pk.out, in: _pk.in, cu: _pk.cu }, i = ViaCalc.pcbKOf({ [_pk.cat]: s }, sgProjectData.pcb_thickness, _pk.cat), bad = i.bad;
+  document.getElementById('pk-calc').textContent = bad ? '⚠ 殘銅率要在 1～100% 之間' : (i.k ? '' : '⚠ ') + sgPcbKFormula(i);
+  document.getElementById('pk-cu').classList.toggle('miss', !!bad); document.getElementById('pk-save').disabled = !!bad;
+}
+function sgPcbKClose() { document.getElementById('pk-modal').style.display = 'none'; _pk = null; }
+function sgPcbKSave() {
+  if (!_pk || isProtected) return; const { cat, n, out, cu } = _pk;
+  sgPcbKSet(cat, { n, out, in: _pk.in, cu }); sgPcbKClose(); sgPcbKRefresh(cat);
 }
 function sgPcbTHtml(cat) {
   if (sgPcbTCustom.pid !== sgProjectId) sgPcbTCustom = { pid: sgProjectId, cats: {} };
@@ -9317,6 +9377,7 @@ function sgPcbTSet(cat, v) {
   const o = Object.assign({}, sgProjectData.pcb_thickness || {});
   if (v === null) delete o[cat]; else o[cat] = v;
   sgProjectData.pcb_thickness = o;
+  sgPcbKRefresh(cat);   // 等效 K 照板厚當場算
   if (typeof viaRenderSoon === 'function') viaRenderSoon();   // Thermal Via 頁的板厚跟著這裡
 }
 /* 只換標題列那一小塊（不整表重繪：游標、捲動位置都不動，UX 慣例 1） */
@@ -15041,7 +15102,7 @@ function sgExportExcel() {
     const tVal = sgPcbTOf(sgProjectData, catKey);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows, [],
       ['PCB 板厚(mm)', tVal !== null ? tVal : (rawT !== undefined && rawT !== null && rawT !== '' ? String(rawT) : '未設定')],
-      ['PCB 等效 K(W/m·K)', (k => k === undefined || k === null || k === '' ? '未設定' : k)(sgProjectData.pcb_k ? sgProjectData.pcb_k[catKey] : undefined)]]);
+      (i => ['PCB 等效 K(W/m·K)', !i ? '未設定' : i.k ? Number(i.k.toFixed(1)) : i.why].concat(i && i.text ? [i.text] : []))(sgPcbKInfo(catKey))]);
     XLSX.utils.book_append_sheet(wb, ws, catKey);
   }
   const name = (sgProjectData.project_name || 'project').replace(/[\\/*?:[\]]/g,'');
