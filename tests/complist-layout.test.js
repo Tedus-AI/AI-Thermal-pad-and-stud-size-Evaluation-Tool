@@ -133,19 +133,20 @@ const TIM_LIB = { a: { model: 'TG-A1250', timType: 'Pad', k: 12.5, thickness: 1.
   const pair = () => page.evaluate(() => {
     const cx = el => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; };
     const vis = el => !!el && el.getClientRects().length > 0;
-    const tr = [...document.querySelectorAll('#comp-container table.comp-table tbody tr')].find(r => r.offsetParent && r.querySelector('td.heat-source-col .epad-sub') && r.querySelector('td.tim-type-col .tim-model-sub') && r.querySelector('td.boss-size-col > .cell-select'));
+    const tr = [...document.querySelectorAll('#comp-container table.comp-table tbody tr')].find(r => r.offsetParent && r.querySelector('td.heat-source-col .epad-sub:not(.na)') && r.querySelector('td.tim-type-col .tim-model-sub') && r.querySelector('td.boss-size-col > .cell-select'));
     if (!tr) return null;
     const th = c => tr.closest('table').querySelector('thead th.' + c);
     const one = (c, a, b) => { const h = th(c), td = tr.querySelector('td.' + c), A = td.querySelector(a), B = td.querySelector(b), ha = h.querySelector('.th2-a'), hb = h.querySelector('.th2-b');
       const cy = el => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; }, RR = el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
       return { side: Math.abs(cy(A) - cy(B)) < 8, hbVis: vis(hb), da: Math.round(Math.abs(cx(ha) - cx(A))), db: vis(hb) ? Math.round(Math.abs(cx(hb) - cx(B))) : null,
                stackedHead: hb && vis(hb) && hb.getBoundingClientRect().top > ha.getBoundingClientRect().top + 6, ta: ha.textContent.replace(/\s+/g, ''), tb: hb.innerText.replace(/\s+/g, '') }; };
-    const plain = [...document.querySelectorAll('#comp-container table.comp-table tbody tr')].find(r => r.offsetParent && !r.querySelector('td.heat-source-col .epad-sub'));
-    const dash = plain ? getComputedStyle(plain.querySelector('td.heat-source-col'), '::after').content : '';
+    const plain = [...document.querySelectorAll('#comp-container table.comp-table tbody tr')].find(r => r.offsetParent && r.querySelector('td.heat-source-col .epad-sub.na'));
+    const dash = plain ? [...plain.querySelectorAll('td.heat-source-col .epad-na')].filter(vis).map(e => e.textContent).join('') : '';
+    const naLabel = !!plain && vis(plain.querySelector('.epad-sub.na .epad-label'));
     const hs = plain.querySelector('td.heat-source-col .cell-input'), hth = plain.closest('table').querySelector('thead th.heat-source-col .th2-a');
     return { size: one('heat-source-col', '.cell-input[data-field="heatSourceSize"]', '.epad-sub .cell-input'), tim: one('tim-type-col', '.cell-select[data-field="timType"]', '.tim-model-sub'),
              boss: one('boss-size-col', '.cell-select', '.cell-input, .tim-locked-val'), epadLabel: vis(tr.querySelector('.epad-label')), rowH: Math.round(tr.getBoundingClientRect().height),
-             dash, plainDa: Math.round(Math.abs(cx(hth) - cx(hs))) };
+             dash, naLabel, plainDa: Math.round(Math.abs(cx(hth) - cx(hs))) };
   });
   for (const w of [1920, 1536, 1519]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(450);   // 輸入框有寬度轉場，等它走完再量
@@ -158,8 +159,8 @@ const TIM_LIB = { a: { model: 'TG-A1250', timType: 'Pad', k: 12.5, thickness: 1.
   for (const w of [1440, 1366]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(450);   // 輸入框有寬度轉場，等它走完再量
     const q = await pair();
-    ok(`${w}px：放不下 → 照舊上下疊，表頭也上下疊（TIM 類型／型號、凸台模式／大小），E-PAD 用格子裡的小標籤`,
-       q && !q.size.side && !q.tim.side && !q.boss.side && q.tim.stackedHead && q.boss.stackedHead && q.tim.tb === '型號' && q.boss.tb === '大小(mm)' && !q.size.hbVis && q.epadLabel && !/—/.test(q.dash), q);
+    ok(`${w}px：放不下 → 照舊上下疊，表頭也上下疊（TIM 類型／型號、凸台模式／大小），元件大小／E-PAD 也是（使用者回報：17 吋 E-PAD 欄位消失），不需要 E-PAD 的列也看得到位置`,
+       q && !q.size.side && !q.tim.side && !q.boss.side && q.tim.stackedHead && q.boss.stackedHead && q.tim.tb === '型號' && q.boss.tb === '大小(mm)' && q.size.hbVis && q.size.stackedHead && q.size.tb === 'E-PAD(mm)' && q.epadLabel && q.naLabel && /—/.test(q.dash), q);
   }
 
   console.log('\n[B] 右側浮動工具列已移除（解鎖／儲存在頂端固定工具列）→ 備註欄不會被蓋住、表格用滿寬度');

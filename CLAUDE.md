@@ -164,7 +164,8 @@ materials:[{ id, vendor, model, tim_type, type_label, family:'Pad'|'Putty'|'Grea
 > 來源不存在時存檔會清掉，見「快選參照的來源專案名稱用 id 查」）、
 > `_renamed_from`（5G-RRU 寫：改過名的元件，本工具以名稱當 key 的資料還掛在哪個名稱底下；本工具存檔搬完就清掉，
 > 見下方「元件改名」）、`_limit_ok`（兩邊都會寫：使用者確認「限溫疑似範例值」其實是實際規格時，記下**確認的那個限溫數字**，
-> 見下方「限溫對象」）。
+> 見下方「限溫對象」）、`_spec_link`（本工具寫：同一個專案內「規格取自哪一顆」＝來源元件的 `_cid`，見下方「同料號共用規格」；
+> 5G-RRU 不必認得它，原樣保留即可）。
 
 #### 限溫對象（`Limit_Ref`）與限溫疑似範例值（`_limit_ok`）⚠️ 兩個工具共用規則
 
@@ -340,13 +341,19 @@ AI-Thermal 原本有一份 `SG_DEFAULTS`，與 5G-RRU 的 `RF_DEFAULT`/`DIG_DEFA
 - 5G-RRU 同一套（`refInfoOf`／`refTidyFields`，見它的 CLAUDE.md「快選參照」）。
 - 契約測試：`tests/ref-origin-name.test.js`、`tests/ref-sync.test.js` [E]；規則本身在共用的 `tests/comp-merge.unit.test.js` [O]。
 
-#### ⚠ 參照也涵蓋 Tab2 的「元件大小／元件高度」（值不在元件物件上）
+#### ⚠ 參照也涵蓋 Tab2 的全部內容（含 Thermal Via 設計；值不在元件物件上）
 
-`heatSourceSize`（元件大小 L×W）與 `heatSourceHeight`（元件高度 max）是**這顆料的封裝規格**，
-不是各專案自己的散熱設計 → 列入 `SG_REF_SPEC2_FIELDS`，快選時一起帶、來源有更新也會出現在
-「↻ 來源有更新」清單裡（標「（TH/ME 頁）」）。凸台大小／TIM／E-PAD／IC 距離 HSK **不列入**。
+使用者要求（2026-12）：快選別的專案的元件時，那顆在 TH/ME 頁填的內容與 Thermal Via 資料都要一起帶過來（原本只帶元件大小／高度）。
+`sgPickSpec2` 取整筆 `thermal_specs`，`sgMergeSpec2(cur, vals, force)` 併入（直接套用與存檔併入共用同一個函式）：
 
-⚠ 這兩個值存在 `thermal_specs[sgSpecKey(元件名)]`（Tab2 的資料），**不在元件物件上**，
+- **尺寸**（`SG_REF_SPEC2_FIELDS`：元件大小／高度／E-PAD）逐欄只填空格，來源之後改了會列進「↻ 來源有更新」（E-PAD 來源沒填就不比對）。
+- **散熱設計**（`SG_SPEC2_GROUPS`：TIM／凸台、主散熱路徑＋2R、`via` 整包、備註）**一組一組帶**：本專案這一組填過任何一格 → 整組不動
+  （不可以把兩個專案的 TIM 類型、型號、凸台混在一起）。來源之後改了不提示；只有「本專案整組還空著」時才在 ↻ 清單列出來讓使用者補（備註不列）。
+- **不帶** `via.pcbT`（來源專案的板厚，本專案用自己的 PCB 板厚）、`via.skip`／`skipNote`（要不要納入評估由本專案決定）。空值不帶、一律深拷貝。
+- 元件大小與 TIM／凸台一起帶來 → 照抄、不重算；只帶到其中一邊 → 走 `applyHeatSourceSizeEffects`。
+- **新增 `thermal_specs` 的欄位時**要決定它屬於哪一組，一併加進上面兩個常數之一，否則快選會漏帶。
+
+⚠ 這些值存在 `thermal_specs[sgSpecKey(元件名)]`（Tab2 的資料），**不在元件物件上**，
 而 Tab1/Tab2 各有獨立的專案選單 → 一律走 `sgApplySpec2(projId, compName, vals, force)`：
 
 - **(a) Tab2 正好載入同一個專案** → 直接寫進記憶體的 `thermalSpecs`，畫面即時反映。
@@ -355,7 +362,7 @@ AI-Thermal 原本有一份 `SG_DEFAULTS`，與 5G-RRU 的 `RF_DEFAULT`/`DIG_DEFA
   （所以 Tab1 的存檔在這個情況下會寫 `thermal_specs`，是唯一的例外；讀-改-寫在持鎖狀態下進行）。
   Tab1 換專案時 `sgPendingSpec2 = {}` —— 未存檔的快選元件本來就會一起被丟掉。
 - 快選帶入一律**只填空格**（本專案可能刻意量到不同尺寸）；`sgRefSyncApply` 是使用者逐欄勾選，
-  才用 `force=true` 覆蓋。來源沒填 → 什麼都不做（不寫 `''`、不建立空的 spec 物件）。
+  才用 `force=true` 覆蓋（只有尺寸會覆蓋）。來源沒填 → 什麼都不做（不寫 `''`、不建立空的 spec 物件）。
 - **差異比對只在「兩頁同專案」時進行**（`currentProjectId === sgProjectId`），否則本專案的現值
   根本不在記憶體裡，比了就是誤報 —— 這條與 `sgDeriveAllFromSpecs` 的「兩半都在記憶體裡才推導」
   是同一個道理。四頁同步開專案之後（見「四個功能頁同步開同一個專案」）兩頁平常一定同專案，這條守衛留給
@@ -363,6 +370,45 @@ AI-Thermal 原本有一份 `SG_DEFAULTS`，與 5G-RRU 的 `RF_DEFAULT`/`DIG_DEFA
 - 寫入 `heatSourceSize` 後要走 `applyHeatSourceSizeEffects(specKey)`（Pad → 重算凸台/TIM Size；
   Putty ＋「自動帶入」→ 凸台同步）。這段是從 `onCellChange` 抽出來共用的，
   **兩邊都要走同一個函式**，否則「手動改」與「參照帶入」的連動行為會分岔。
+
+- 契約測試：`tests/ref-spec2.test.js`。
+
+#### 切到 TH/ME 頁時同步 EE/RF/PWR 頁還沒存的元件清單（`clSyncFromTab1`）
+
+TH/ME 頁的 `currentProjectData` 是載入時的副本 → `switchTab('complist')` 時（兩頁同專案、內容不同才做）換成 Tab1 目前三個陣列的**複本**並重繪：
+剛快選／新增的元件、順序、瓦數、TH Via 內徑／Qty 不必先存檔就看得到。不影響存檔（元件清單由 Tab1 那一筆寫入）與未存變更判斷。
+
+#### 同料號共用規格（`_spec_link`）—— 同一個專案裡同一顆 IC、不同功能
+
+同一顆 IC 負責不同功能 → 瓦數不同、分開建立，但規格書是同一份。每列右邊的 🔗（`sgLinkOpen`）：
+**「＋ 同一顆料再建一筆」**（`sgLinkDuplicate`：規格共用，TH/ME 頁內容當起始值，名稱自動加 (2)、瓦數／備註留空），或**引用已建好的另一顆**（`sgLinkTo`）。
+
+- 引用端元件存 `_spec_link` ＝ 來源元件的 `_cid`（改名、拖曳順序都不斷）。**值照樣寫在每一筆自己身上**，5G-RRU 不必改。
+- **共用**：`SG_LINK_FIELDS`（規格書、熱阻、限溫＋限溫對象＋`_limit_ok`、類型）＋`SG_LINK_SPEC2`（TH/ME 頁元件大小、高度、E-PAD）。引用端三頁都顯示成
+  純文字（UX 慣例 2），只能到來源那一列改。**各自獨立**：名稱、數量、瓦數、TH Via、Temp Sensor、備註、TIM／凸台、主散熱路徑、via 設計；`R_jc` 依各自的主散熱路徑推導。
+- **事件式推送**：來源的欄位一改就 `sgLinkPush`／`sgLinkPushCells`／`sgLinkPushSpec2`。**新增任何會寫這些欄位的入口都要接著推**。載入時不自動同步：
+  5G-RRU 改了引用端的限溫 → 標「↻ 與來源不同 (n)」，按了、確認後才拿來源的值（只是載入不可以改資料）。
+- 建立引用時：來源空、這顆有 → 補給來源；規格書取聯集（同檔名以來源為準，不刪實體檔）；兩邊都有又不同 → 先列出差異問過。這顆原本的引用者改指到新來源（只有一層、不會循環）。
+- 刪除來源 → 第一個引用者接手。來源不存在（別的工具刪的）→ 當作沒有引用，存檔時 `sgLinkTidy` 清標記、值保留。
+- `_spec_link` 不列入 `SG_VARIANT_CARRY`（本專案內的 id，快選到別的專案沒有意義）。
+- 契約測試：`tests/spec-link.test.js`。
+
+#### Tab1 元件排序：按住 ⠿ 上下拖曳（`sgDragStart`）
+
+取代原本每列的 ▲▼。pointer 事件、插入線＋元件名稱標籤、靠近畫面上下緣自動捲動（往那個方向拖才捲）、Esc 取消；
+把手有焦點時鍵盤 ↑／↓ 也能移動。只在同一個分類內移動；放開才改資料（`sgMoveCompTo`）。契約測試：`tests/drag-sort.test.js`。
+
+#### TH/ME 頁 E-PAD 必填（`epadInfo`）
+
+使用者要求：EE/RF/PWR 頁「TH Via內徑(mil)」「TH Via Qty」**任一欄是數字**（N/A、空白、0 不算，`ViaCalc.tvNum`）→ TH/ME 頁的 E-PAD 就必填；
+主散熱路徑＝Thermal Via、IC top＋2R 也是。填的值存 `epadSize`，**Thermal Via 頁讀的就是同一欄**，不必再填一次。
+
+- 沒填或看不懂 → 紅框「必填」＋分類標題列「⚠ E-PAD 未填 N 顆」（點了跳過去）＋存檔訊息提醒；**不擋存檔**。填值就地更新（`epadRefresh`，不整表重繪）。
+- 焊盤在 Thermal Via 頁設成圓形 → 顯示那一頁的直徑「⌀n」（沒填 → 「填直徑」，點了過去填）。勾了「暫不納入熱流評估」→ 欄位在、不催填。
+- 同料號共用規格：任何一個引用者需要，來源那一列也會出現必填欄。匯出與畫面同一個判斷。
+- **每一列都有 E-PAD 的位置**（不需要的寫「E-PAD —」），窄版（< 1470px）表頭也有 E-PAD 欄名：使用者回報 17 吋畫面 E-PAD 欄位會消失
+  （原本窄版把欄名整個收掉、沒選 Thermal Via 的列什麼都不顯示）。
+- 契約測試：`tests/epad-required.test.js`、`tests/complist-layout.test.js` [A2]。
 
 > **規格書線上預覽（Tab1 規格書欄的 👁）**：`sgSpecView` 用 `dbAdapter.getSpecMeta(path)`
 > 取回 `downloadUrl`／`webUrl`，把 bytes 抓下來做成 blob URL 就地顯示 —— PDF 走 iframe
@@ -1025,14 +1071,14 @@ repo 是公開的，而且 GitHub Pages 部署整個 repo（`path: .`）→ 放�
     （使用者回報：24 吋並排後欄名只有一個、Putty 與 T-Putty 910 離很遠，看不出哪個是哪個）。
   - **表格寬 ≥ 1470px 就並排**（17 吋筆電 125%＝1536，扣掉 Windows 捲軸仍成立；列高 72 → 約 36px，StarKcore 整個專案一屏看完），
     ≥ 1660px（24 吋）用較寬的比例。判斷用**容器查詢**（`.comp-table-wrap` → `@container cl`），不用視窗寬：捲軸佔 17px，用視窗寬判斷會剛好差那一點而擠出橫向捲軸。
-    並排時格子裡的「E-PAD」小標籤收掉（表頭已經寫了）；這一列沒有第二個值（不是 Thermal Via、沒有型號可選）→ 那個位置畫「—」，第一個值留在自己的子欄。
-  - 較窄（1440、1366）照舊上下疊，表頭也上下疊成兩行（TIM 類型／型號、凸台模式／大小）。
+    並排時格子裡的「E-PAD」小標籤收掉（表頭已經寫了）；這一列沒有第二個值（不需要 E-PAD、沒有型號可選）→ 那個位置畫「—」，第一個值留在自己的子欄。
+  - 較窄（1440、1366）照舊上下疊，表頭也上下疊成兩行（元件大小／E-PAD、TIM 類型／型號、凸台模式／大小）。
   - 17 吋的寬度是算過的（三欄 164／192／218px、規格書與備註欄各縮 6px、這三欄的字 12px）：**改這三欄的內容、選項長度或欄寬要跑
     `tests/complist-layout.test.js`**（[A] 1920／1600／1536／1519／1440／1366 量有沒有橫向捲軸與截斷；[A2] 量子欄名與值的中心差 ≤ 8px）。
 - **提示框不畫左側色條**（使用者：太像 AI 的樣板）：`.sg-lim-sus-banner`、`.sg-rth-fallback`、`.lock-modal-info` 一律四邊同粗細的框線＋淡底色。
 - **表格密度**：EE 頁列高約 35px（原 55px）—— 限溫＋限溫對象並排、TH Via 的下拉＋數字並排（選了「自行輸入」後下拉縮成一顆小箭頭）、
   Temp Sensor 的 Local／Remote 並排；`.sg-comp-list-table` 是 `table-layout:fixed`，欄寬寫死（`th:nth-child(n)`）
-  → 三個分類的欄位上下對齊，多出來的寬度全部給元件名稱。**加欄位／改欄寬要一起改那組 nth-child**。
+  → 三個分類的欄位上下對齊，多出來的寬度全部給元件名稱（1520px 以下另有一組較窄的欄寬，名稱欄才不會被擠到看不見）。**加欄位／改欄寬要一起改那組 nth-child**。
 - **唯讀（未解鎖）時輸入框顯示成純文字**（透明底、無框線、無下拉箭頭），解鎖後才出現底色（UX 慣例 2）。
 - 匯出／次要工具鈕統一成外框膠囊鈕（原本每顆一個顏色、半高）。
 - **舊樣式清理**（分兩種，風險不同）：
