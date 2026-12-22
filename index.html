@@ -1494,20 +1494,6 @@
     transition: background 0.2s;
   }
   .sg-comp-del-btn:hover { background: #fdd; }
-  /* 元件排序 ▲▼（同分類內前後調動；順序會連動 Tab2/Tab3） */
-  .sg-move-btn {
-    padding: 2px 6px;
-    border: 1px solid #cbd5e1;
-    border-radius: 4px;
-    font-size: 0.7rem;
-    line-height: 1;
-    cursor: pointer;
-    background: #fff;
-    color: #334155;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .sg-move-btn:hover:not(:disabled) { background: #eef2f7; border-color: #94a3b8; }
-  .sg-move-btn:disabled { opacity: 0.35; cursor: default; }
   /* 實測 Pd 參照（來自模擬與實測驗證頁；不覆寫估值，可一鍵套用） */
   .sg-meas-ref {
     margin-top: 3px; font-size: 0.7rem; color: #0f766e; line-height: 1.3;
@@ -5484,14 +5470,14 @@
   }
   .sg-rth-btn.has-rth { background: var(--gm-tint) !important; border-color: #b9d3f1 !important; color: var(--gm-primary-2) !important; }
   /* 列尾的小圖示鈕：同一種安靜的外觀，有檔案／有備註才上色 */
-  .sg-spec-btn, .sg-note-btn, .sg-move-btn, .sg-comp-del-btn {
+  .sg-spec-btn, .sg-note-btn, .sg-comp-del-btn {
     width: 24px; height: 24px; padding: 0 !important; box-sizing: border-box;
     display: inline-grid !important; place-items: center;
     background: transparent !important; border: 1px solid transparent !important; border-radius: 5px !important; box-shadow: none !important;
     color: var(--gm-text-3) !important; font-size: .8rem !important; line-height: 1 !important; cursor: pointer;
   }
-  .sg-spec-btn:hover:not(:disabled), .sg-note-btn:hover:not(:disabled), .sg-move-btn:hover:not(:disabled) { background: var(--gm-bg) !important; border-color: var(--gm-border) !important; color: var(--gm-text) !important; }
-  .sg-spec-btn:disabled, .sg-move-btn:disabled, .sg-comp-del-btn:disabled { opacity: .3 !important; cursor: not-allowed; }
+  .sg-spec-btn:hover:not(:disabled), .sg-note-btn:hover:not(:disabled) { background: var(--gm-bg) !important; border-color: var(--gm-border) !important; color: var(--gm-text) !important; }
+  .sg-spec-btn:disabled, .sg-comp-del-btn:disabled { opacity: .3 !important; cursor: not-allowed; }
   .sg-spec-btn.has-file { background: var(--gm-tint) !important; border-color: #b9d3f1 !important; color: var(--gm-primary-2) !important; opacity: 1 !important; }
   .sg-spec-btns { gap: 1px !important; }
   .sg-comp-del-btn { color: var(--gm-text-3) !important; filter: grayscale(1); }
@@ -5795,18 +5781,27 @@
   /* TH/ME 頁：一格裡有兩個值的三欄（元件大小｜E-PAD、TIM 類型｜型號、凸台模式｜大小）。
      使用者回報 24 吋並排後「欄名只有一個、兩個值離很遠，看不出哪個是哪個」→ 表頭拆成兩個子欄名（.th2-a／.th2-b），
      寬度與下面兩個輸入格用同一組比例（--a／--b）→ 每個欄名正好在自己的值上方。
-     · 表格寬 < 1470px（上下疊）：表頭也上下疊成兩行（TIM 類型／型號、凸台模式／大小），E-PAD 照舊用格子裡的小標籤。
+     · 表格寬 < 1470px（上下疊）：表頭也上下疊成兩行（元件大小／E-PAD、TIM 類型／型號、凸台模式／大小），格子裡另有 E-PAD 小標籤。
      · 表格寬 ≥ 1470px（17 吋筆電 125%＝1536，扣掉捲軸仍成立）並排、列高 72 → 約 36px；≥ 1660px（24 吋）用較寬的比例。
        用容器查詢（.comp-table-wrap）不用視窗寬：Windows 捲軸佔 17px，視窗寬判斷會剛好差那一點而擠出橫向捲軸。
      改這三欄的內容或選項長度要跑 tests/complist-layout.test.js（會量有沒有被截斷）。 */
   .comp-table th .th2 { display: block; }
   .comp-table th .th2-a, .comp-table th .th2-b { display: block; }
-  .comp-table th .th2-wide, .comp-table th .th2-pre { display: none; }
+  .comp-table th .th2-pre { display: none; }
+  /* 上下疊時 E-PAD 也要有欄名、每一列都看得到它的位置（使用者回報：17 吋畫面 E-PAD 欄位消失） */
+  .comp-table th .th2-br { display: none; }
+  .comp-table .epad-na { color: #b3bfcc; }
+  .comp-table .epad-sub.na { display: flex; align-items: center; justify-content: center; gap: 5px; } .comp-table .epad-sub.na .epad-label { margin: 0; opacity: .6; }
+  .comp-table .epad-miss, .via-locked.epad-miss { border: 1px solid #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important; border-radius: 8px; }
+  .comp-table .epad-miss::placeholder { color: #b91c1c; opacity: 1; font-weight: 700; }
+  .comp-table span.epad-miss, .via-locked.epad-miss { padding: 1px 8px; font-weight: 700; }
+  .comp-table .epad-circle { height: 26px; padding: 0 7px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0b5c96; font-size: 12px; cursor: pointer; }
+  .epad-chip { height: 26px; padding: 0 11px; margin-left: 6px; border: 1px solid #fecaca; border-radius: 999px; background: #fff; color: #b91c1c; font-size: .8rem; font-weight: 700; cursor: pointer; }
   .comp-table-wrap { container-type: inline-size; container-name: cl; }
   @container cl (min-width: 1470px) {
     .comp-table th .th2 { display: flex; justify-content: space-between; align-items: center; gap: 2%; }
     .comp-table th .th2-a { width: var(--a); } .comp-table th .th2-b { width: var(--b); }
-    .comp-table th .th2-wide { display: block; } .comp-table th .th2-pre { display: inline; }
+    .comp-table th .th2-br, .comp-table th .th2-pre { display: inline; }
     .comp-table .heat-source-col { --a: 55%; --b: 42%; }
     .comp-table th.heat-dir-col, .comp-table td.heat-dir-col { min-width: 112px !important; }
     .comp-table .tim-type-col { --a: 38%; --b: 60%; }
@@ -5816,7 +5811,7 @@
     .comp-table th.tim-type-col, .comp-table td.tim-type-col { min-width: 192px !important; width: 192px !important; }
     .comp-table th.boss-size-col, .comp-table td.boss-size-col { min-width: 218px !important; width: 218px !important; }
     .comp-table td.tim-type-col, .comp-table td.boss-size-col, .comp-table td.heat-source-col { white-space: nowrap; }
-    .comp-table td.tim-type-col > .cell-select, .comp-table td.boss-size-col > .cell-select, .comp-table td.heat-source-col > .cell-input { width: var(--a) !important; display: inline-block; vertical-align: middle; }
+    .comp-table td.tim-type-col > .cell-select, .comp-table td.boss-size-col > .cell-select, .comp-table td.heat-source-col > .cell-input, .comp-table td.heat-source-col > .tim-locked-val { width: var(--a) !important; box-sizing: border-box; display: inline-block; vertical-align: middle; }
     .comp-table td.tim-type-col > .tim-model-sub { display: inline-block; width: var(--b); vertical-align: middle; margin: 0 !important; padding: 0 !important; border: none !important; }
     .comp-table td.boss-size-col > .cell-input, .comp-table td.boss-size-col > span, .comp-table td.boss-size-col > div { width: var(--b) !important; display: inline-block; vertical-align: middle; margin: 0 !important; }
     .comp-table td.heat-source-col > .epad-sub { display: inline-block; width: var(--b); vertical-align: middle; margin: 0 !important; padding: 0 !important; border: none !important; }
@@ -5824,8 +5819,8 @@
     .comp-table td.heat-source-col > .epad-sub .cell-input { width: 100% !important; }
     .comp-table td.heat-source-col .cell-input, .comp-table td.tim-type-col .cell-select, .comp-table td.boss-size-col .cell-select, .comp-table td.boss-size-col .cell-input, .comp-table td.boss-size-col .tim-locked-val { font-size: 12px !important; }
     .comp-table td.heat-source-col .cell-input, .comp-table td.boss-size-col .cell-input { padding-left: 5px !important; padding-right: 5px !important; }
-    /* 這一列沒有第二個值（不是 Thermal Via → 沒有 E-PAD；TIM 類型沒有型號可選）→ 那個位置畫「—」，第一個值留在自己的子欄 */
-    .comp-table td.heat-source-col:not(:has(.epad-sub))::after, .comp-table td.tim-type-col:not(:has(.tim-model-sub))::after {
+    /* 這一列沒有第二個值（TIM 類型沒有型號可選；E-PAD 由 .epad-sub.na 自己畫）→ 那個位置畫「—」，第一個值留在自己的子欄 */
+    .comp-table td.tim-type-col:not(:has(.tim-model-sub))::after {
       content: '—'; display: inline-block; width: var(--b); text-align: center; vertical-align: middle; color: #b3bfcc; }
   }
   @container cl (min-width: 1660px) {
@@ -5839,6 +5834,41 @@
     .comp-table th.boss-size-col, .comp-table td.boss-size-col { min-width: 270px !important; width: 270px !important; }
   }
   .comp-table td select, .vd-table td select, .comp-table td .tim-locked-val { font-family: var(--ui-font) !important; }
+  /* EE/RF/PWR 頁：拖曳排序把手、同料號共用規格 */
+  .sg-name-row { display: flex; align-items: center; gap: 2px; }
+  .sg-name-row > input.comp-name { flex: 1 1 auto; min-width: 0; }
+  .sg-drag-h { flex: 0 0 18px; width: 18px; height: 28px; margin-left: -10px; padding: 0; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font-size: 15px; line-height: 1; cursor: grab; touch-action: none; user-select: none; }
+  .sg-drag-h:hover:not(:disabled), .sg-drag-h:focus-visible { background: #e6f1fa; color: #0079c8; outline: none; }
+  .sg-drag-h:disabled { opacity: .35; cursor: default; }
+  body.sg-drag-on, body.sg-drag-on * { cursor: grabbing !important; user-select: none !important; }
+  .sg-comp-list-table tr.sg-dragging > td { opacity: .45; background: #e6f1fa !important; }
+  .sg-drag-line { position: fixed; z-index: 1250; height: 3px; border-radius: 2px; background: #0079c8; pointer-events: none; display: none; }
+  .sg-drag-tag { position: fixed; z-index: 1251; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 12px; border-radius: 999px; background: #0f1b2d; color: #fff; font-size: 13px; font-weight: 600; pointer-events: none; display: none; }
+  @keyframes sgMoved { from { background: #cfe6f7; } to { background: transparent; } }
+  .sg-comp-list-table tr.sg-just-moved > td { animation: sgMoved 1.2s ease-out; }
+  .sg-comp-list-table th:nth-child(13) { width: 64px; }
+  /* 17 吋筆電（1440／1366）：其他欄收窄，讓元件名稱至少約 180px（原本被擠到 80px，名稱看不到） */
+  @media (max-width: 1520px) {
+    .sg-comp-list-table th:nth-child(2) { width: 118px; } .sg-comp-list-table th:nth-child(4) { width: 160px; }
+    .sg-comp-list-table th:nth-child(5), .sg-comp-list-table th:nth-child(6) { width: 86px; } .sg-comp-list-table th:nth-child(7) { width: 90px; }
+    .sg-comp-list-table th:nth-child(8), .sg-comp-list-table th:nth-child(9) { width: 90px; }
+  }
+  .sg-link-btn { width: 24px; height: 24px; padding: 0; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 5px; background: transparent; font-size: .8rem; line-height: 1; cursor: pointer; filter: grayscale(1); opacity: .6; }
+  .sg-link-btn:hover { background: var(--gm-bg); border-color: var(--gm-border); opacity: 1; }
+  .sg-link-btn.on { background: var(--gm-tint); border-color: #b9d3f1; filter: none; opacity: 1; }
+  .sg-ref-badge.linked { color: #0b5c96; font-weight: 600; }
+  .sg-lim-linked { font-size: .74rem; color: var(--gm-text-3); }
+  .sg-link-box { width: min(640px, 94vw); max-width: min(640px, 94vw); max-height: 88vh; overflow: auto; }
+  .sg-link-now { margin: 0 0 10px; padding: 8px 12px; border: 1px solid #b9d3f1; border-radius: 10px; background: #f3f9fe; font-size: .86rem; color: #0f1b2d; text-align: left; }
+  .sg-link-now .lock-modal-btn { margin-left: 8px; }
+  .sg-link-dup { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: .82rem; color: #475569; }
+  .sg-link-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: .86rem; color: #0f1b2d; }
+  .sg-link-h input { height: 32px; width: 220px; padding: 0 12px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 999px; }
+  .sg-link-list { max-height: 40vh; overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; text-align: left; }
+  .sg-link-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #f1f5f9; font-size: .86rem; color: #0f1b2d; }
+  .sg-link-row b { overflow-wrap: anywhere; } .sg-link-row small { margin-left: auto; color: #64748b; white-space: nowrap; }
+  .sg-link-sim { padding: 1px 8px; border-radius: 999px; background: #e6f1fa; color: #0b5c96; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .sg-link-empty { padding: 18px; text-align: center; color: #64748b; font-size: .86rem; }
   /* ▣V4-END */
 </style>
 </head>
@@ -6087,10 +6117,10 @@
     <h3 class="lock-modal-title">&#8635; 來源專案有更新</h3>
     <div id="sg-refsync-who" class="lock-modal-text" style="font-weight:600;"></div>
     <p class="sg-refsync-note">這顆元件是從別的專案快選帶入的。下面是<b>屬於這顆料本身</b>的欄位
-      （熱阻／規格書／限溫／類型／Temp Sensor，以及 TH/ME 頁的元件大小與元件高度）在兩邊的差異
-      —— 勾選要採用來源值的欄位再套用；功耗、E-Pad 尺寸、凸台／TIM、導熱方式這些跟著各專案自己的
-      散熱設計走，不在同步範圍。<br><span class="sg-refsync-hint2">※ 標「（TH/ME 頁）」的兩欄取自 <b>TH/ME-專案元件清單</b>
-      （四個功能頁同步開同一個專案；那一頁沒載入成功時這兩欄不比對）。</span></p>
+      （熱阻／規格書／限溫／類型／Temp Sensor，以及 TH/ME 頁的元件大小、高度、E-PAD）在兩邊的差異
+      —— 勾選要採用來源值的欄位再套用。TIM／凸台、主散熱路徑、Thermal Via 設計只有在<b>本專案整組還沒填</b>時才列出來讓您補上；
+      功耗跟著各專案自己的工況走，不在同步範圍。<br><span class="sg-refsync-hint2">※ 標「（TH/ME 頁）」的取自 <b>TH/ME-專案元件清單</b>
+      （四個功能頁同步開同一個專案；那一頁沒載入成功時不比對）。</span></p>
     <div id="sg-refsync-body"></div>
     <div id="sg-refsync-lock" class="lock-modal-hint" style="display:none;">（未解鎖，僅供檢視；要套用請先解除密碼保護）</div>
     <div class="lock-modal-actions">
@@ -6099,6 +6129,23 @@
       <button id="sg-refsync-apply" class="lock-modal-btn lock-modal-teams-btn" onclick="sgRefSyncApply()">套用選取的欄位</button>
       <button class="lock-modal-btn" onclick="sgRefSyncClose()">關閉</button>
     </div>
+  </div>
+</div>
+
+<!-- 同料號共用規格（同一個專案內）：引用另一顆的規格，或同一顆料再建一筆 -->
+<div id="sg-link-modal" class="lock-modal-overlay" style="display:none" onclick="if(event.target===this)sgLinkClose()">
+  <div class="lock-modal-box sg-link-box" role="dialog" aria-label="同料號共用規格">
+    <h3 class="lock-modal-title">🔗 同一顆料、不同功能</h3>
+    <div id="sg-link-who" class="lock-modal-text" style="font-weight:600;"></div>
+    <p class="sg-refsync-note">規格書、熱阻、限溫、元件類型，以及 TH/ME 頁的元件大小、高度、E-PAD 只在一顆上維護，其他顆直接引用。
+      名稱、數量、瓦數、TH Via、TIM／凸台、主散熱路徑各自獨立。</p>
+    <div id="sg-link-now" class="sg-link-now"></div>
+    <div class="sg-link-dup" id="sg-link-dup"><button type="button" class="lock-modal-btn lock-modal-teams-btn" onclick="sgLinkDuplicate(_sgLink.cat, _sgLink.idx)">＋ 同一顆料再建一筆</button>
+      <span>規格自動共用，只要改名稱、填瓦數</span></div>
+    <div class="sg-link-h"><b>或：引用已經建好的另一顆</b><input type="text" id="sg-link-filter" placeholder="🔍 搜尋元件名稱" oninput="sgLinkFilter(this.value)" autocomplete="off"></div>
+    <div id="sg-link-list" class="sg-link-list"></div>
+    <div id="sg-link-lock" class="lock-modal-hint" style="display:none;">（未解鎖，僅供檢視）</div>
+    <div class="lock-modal-actions"><button class="lock-modal-btn" onclick="sgLinkClose()">關閉</button></div>
   </div>
 </div>
 
@@ -7850,6 +7897,19 @@ function switchTab(tab) {
   if (tab === 'via' && typeof viaRender === 'function') viaRender();
   // 切換分頁時，工具列鎖頭圖示要反映該頁的鎖定範圍，並收起浮動密碼框
   if (typeof railSyncLockIcon === 'function') railSyncLockIcon();
+  if (tab === 'complist') clSyncFromTab1();
+}
+/* TH/ME 頁手上的元件清單是載入時的副本 → 切過來時換成 EE/RF/PWR 頁目前的內容（還沒存的也算）：
+   剛快選／新增的元件、順序、瓦數、TH Via 內徑／Qty（決定 E-PAD 要不要必填）都立刻看得到，不必先存檔。
+   只有兩頁同專案才換；換的是複本（兩頁不共用同一份物件）。存檔時元件清單本來就由 EE/RF/PWR 頁那一份寫入。 */
+function clSyncFromTab1(force) {
+  if (!viaSameAsTab1() || !currentProjectData) return;
+  let ch = false;
+  CompMerge.CATS.forEach(f => {
+    const a = sgProjectData[f] || [], b = currentProjectData[f] || [];
+    if (_safeStr(a) !== _safeStr(b)) { currentProjectData[f] = CompMerge.clone(a); ch = true; }
+  });
+  if (ch || force) renderAllCategories();
 }
 
 /* ============================
@@ -8180,7 +8240,7 @@ function renderCategoryTable(catKey, catInfo, items, customItems) {
           <th class="readonly-col spec-col" title="規格書線上瀏覽（唯讀）。上傳／取代／刪除請到「EE/RF/PWR-專案元件清單」">規格書</th>
           <th class="readonly-col qty-col">數量</th>
           <th class="readonly-col power-col">發熱瓦數<br>(W)</th>
-          <th class="editable-col heat-source-col"><span class="th2"><span class="th2-a">元件大小<br>(mm)</span><span class="th2-b th2-wide" title="E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。主散熱路徑＝Thermal Via 才需要填">E-PAD<br>(mm)</span></span></th>
+          <th class="editable-col heat-source-col"><span class="th2"><span class="th2-a">元件大小<br class="th2-br">(mm)</span><span class="th2-b th2-wide" title="E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。EE/RF/PWR 頁有填 Thermal Via、或主散熱路徑＝Thermal Via 時必填">E-PAD<br class="th2-br">(mm)</span></span></th>
           <th class="editable-col heat-source-height-col">元件高度<br>max (mm)</th>
           <th class="editable-col tim-type-col" title="TIM 種類。存檔時寫回共用資料庫的元件欄位（＝5G-RRU 元件清單的「介面材料」）；底下若有選型號會連型號一起寫，5G-RRU 就以該型號的 k 與填縫厚度算 R_TIM"><span class="th2"><span class="th2-a">TIM 類型</span><span class="th2-b"><span class="th2-pre">TIM </span>型號</span></span></th>
           <th class="editable-col boss-size-col"><span class="th2"><span class="th2-a">凸台模式</span><span class="th2-b"><span class="th2-pre">凸台</span>大小 (mm)</span></span></th>
@@ -8212,7 +8272,7 @@ function renderCategoryTable(catKey, catInfo, items, customItems) {
 
   let html = `
     <div class="category-section">
-      <div class="category-title ${catInfo.css}">${catInfo.icon} ${catInfo.label}（${totalCount} 項）</div>
+      <div class="category-title ${catInfo.css}">${catInfo.icon} ${catInfo.label}（${totalCount} 項）${epadChipHtml(catKey)}</div>
       <div class="comp-table-wrap">
       <table class="comp-table">
         ${theadHtml}
@@ -8277,18 +8337,11 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
     const heatDirRaw   = spec.heatDirection  || '';
     const heatDir      = HEAT_PATH_LEGACY.includes(heatDirRaw) ? '' : heatDirRaw;
     const heatDirLegacy = heatDirRaw && heatDir === '';
-    // E-PAD 大小：只有主散熱路徑 = Thermal Via 才需要（5G-RRU 的 Pad_L/Pad_W 取此值）。
-    // 切走時值保留不刪，只是不顯示，切回來不用重打。
-    const epadSize     = spec.epadSize       || '';
-    const epadInner    = (heatDir === 'Thermal Via' || (heatDir === 'IC top' && p2ModeOf(spec)))   // IC top＋另一面走 PCB：via 在 E-PAD 底下，也要填
-      ? `<div class="epad-sub">
-           <label class="epad-label" title="E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。主散熱路徑為 Thermal Via 時，5G-RRU 以此面積算基板熱阻與 TIM 熱阻">E-PAD</label>
-           <input class="cell-input" type="text"
-             data-comp="${escapeAttr(specKey)}" data-field="epadSize"
-             value="${escapeAttr(epadSize)}"
-             placeholder="L×W" onchange="onCellChange(this)">
-         </div>`
-      : '';
+    // E-PAD 大小：EE 清單填了 Thermal Via、或主散熱路徑要穿板 → 必填（epadInfo）。不需要時值保留不刪，只是不顯示。
+    // 同料號共用規格：元件大小／高度／E-PAD 取自來源那一列 → 純文字
+    const linkM        = sgLinkMaster(comp, currentProjectData);
+    const linkTxt      = v => `<span class="tim-locked-val" title="${escapeAttr('取自同一顆料的「' + (linkM.comp.Component || '') + '」，請到那一列修改（或在 EE/RF/PWR 頁解除共用）')}">${escapeHtml(v || '—')}</span>`;
+    const epadInner    = epadCellHtml(epadInfo(comp, spec), specKey, linkM);
     const icToHSK      = spec.icToHSK        || '';
     const icHskPresets = ['0.5', '1', '1.7', '\u76f4\u89f8'];
     const icHskIsCustom = icToHSK && !icHskPresets.includes(icToHSK);
@@ -8379,17 +8432,17 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
             <td class="readonly-cell qty-col">${escapeHtml(qty)}</td>
             <td class="readonly-cell power-col">${escapeHtml(power)}</td>
             <td class="editable-cell heat-source-col">
-              <input class="cell-input" type="text"
+              ${linkM ? linkTxt(heatSrcSize) : `<input class="cell-input" type="text"
                 data-comp="${escapeAttr(specKey)}" data-field="heatSourceSize"
                 value="${escapeAttr(heatSrcSize)}"
-                placeholder="L\u00d7W" onchange="onCellChange(this)">
+                placeholder="L\u00d7W" onchange="onCellChange(this)">`}
               ${epadInner}
             </td>
             <td class="editable-cell heat-source-height-col">
-              <input class="cell-input" type="text"
+              ${linkM ? linkTxt(heatSrcHeight) : `<input class="cell-input" type="text"
                 data-comp="${escapeAttr(specKey)}" data-field="heatSourceHeight"
                 value="${escapeAttr(heatSrcHeight)}"
-                placeholder="H" onchange="onCellChange(this)">
+                placeholder="H" onchange="onCellChange(this)">`}
             </td>
             <td class="editable-cell tim-type-col">
               <select class="cell-select"
@@ -8423,6 +8476,72 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
             <td class="editable-cell note-col">${noteCell}</td>
           </tr>`;
     return rowHtml;
+}
+
+/* ---- E-PAD（thermal_specs[元件].epadSize；Thermal Via 頁、5G-RRU 都直接用這一欄）----
+   使用者要求：EE/RF/PWR 頁只要填了 TH Via 內徑或 Qty（N/A、空白、0 不算），這裡的 E-PAD 就必填。
+   主散熱路徑＝Thermal Via、或 IC top＋另一面經 via 散熱也一樣要填。
+   Thermal Via 頁把焊盤改成圓形 → 用那一頁的直徑；勾了「暫不納入熱流評估」→ 欄位照樣在，但不催填。
+   同料號共用規格：引用的那一顆需要，來源那一列也要出現（值填在來源）。
+   回傳 { show, miss, bad, circle, text }；miss＝還沒填或看不懂。 */
+function epadNeed(comp, spec) {
+  spec = spec || {};
+  return !!(ViaCalc.tvNum(comp.TV_ID_mil) !== null || ViaCalc.tvNum(comp.TV_Qty) !== null ||
+    spec.heatDirection === 'Thermal Via' || (spec.heatDirection === 'IC top' && p2ModeOf(spec)));
+}
+function epadInfo(comp, spec) {
+  spec = spec || {};
+  const skip = x => !!(x && x.via && x.via.skip === true);
+  let show = epadNeed(comp, spec), req = show && !skip(spec);
+  sgLinkFollowers(comp, currentProjectData).forEach(c => {
+    const s = thermalSpecs[sgSpecKey(c.Component)];
+    if (epadNeed(c, s)) { show = true; if (!skip(s)) req = true; }
+  });
+  const circle = !!(spec.via && spec.via.shape === 'circle'), raw = String(spec.epadSize || '').trim();
+  if (!show) return { show: false, miss: false };
+  if (circle) { const d = ViaCalc.num(spec.via.padD); return { show, circle, miss: req && !(d > 0), text: d > 0 ? '⌀' + d : '' }; }
+  const lw = sgParseLW(raw), good = !!(lw && lw.L > 0 && lw.W > 0);
+  return { show, req, circle, raw, bad: !!raw && !good, miss: req && !good, text: raw };
+}
+const EPAD_TIP = 'E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。Thermal Via 計算頁直接用這個值；5G-RRU 以此面積算基板熱阻與 TIM 熱阻';
+function epadCellHtml(e, specKey, linkM) {
+  if (!e.show) return '<div class="epad-sub na" title="沒有 Thermal Via（EE/RF/PWR 頁 TH Via 是 N/A、主散熱路徑也不穿板），不需要 E-PAD"><span class="epad-label">E-PAD</span><span class="epad-na">—</span></div>';
+  let inner;
+  if (e.circle) inner = `<button type="button" class="epad-circle sg-spec-ro${e.miss ? ' epad-miss' : ''}" data-comp="${escapeAttr(specKey)}" onclick="epadGoVia(this.dataset.comp)" title="Thermal Via 計算頁把這顆的焊盤設成圓形，直徑在那一頁填（點一下過去）">${e.text || '填直徑'}</button>`;
+  else if (linkM) inner = `<span class="tim-locked-val${e.miss ? ' epad-miss' : ''}" title="${escapeAttr('取自同一顆料的「' + (linkM.comp.Component || '') + '」，請到那一列' + (e.miss ? '填寫' : '修改'))}">${escapeHtml(e.raw || '必填')}</span>`;
+  else inner = `<input class="cell-input${e.miss || e.bad ? ' epad-miss' : ''}" type="text" data-comp="${escapeAttr(specKey)}" data-field="epadSize" value="${escapeAttr(e.raw)}"
+      placeholder="${e.req ? '必填' : 'L×W'}" title="${escapeAttr(e.bad ? '看不懂「' + e.raw + '」，請用 L×W（例 4.6×4.6）' : EPAD_TIP + (e.miss ? '。這顆有 Thermal Via → 必填' : ''))}" onchange="onCellChange(this)">`;
+  return `<div class="epad-sub"><label class="epad-label" title="${escapeAttr(EPAD_TIP)}">E-PAD</label>${inner}</div>`;
+}
+function epadGoVia(key) { switchTab('via'); viaSelect(key); }
+// 還沒填 E-PAD 的元件（隱藏的不算）
+function epadMissList(cat) {
+  const out = [];
+  if (currentProjectData) Object.entries(CATEGORIES).forEach(([k, info]) => {
+    if (cat && k !== cat) return;
+    (currentProjectData[info.field] || []).forEach(c => {
+      const key = sgSpecKey(c.Component);
+      if (!hiddenComponents[key] && epadInfo(c, thermalSpecs[key]).miss) out.push(key);
+    });
+  });
+  return out;
+}
+function epadChipHtml(cat) {
+  const n = epadMissList(cat).length;
+  return `<span id="epad-chip-${cat}">${n ? `<button type="button" class="epad-chip sg-spec-ro" onclick="epadGoMiss('${cat}')" title="這些元件有 Thermal Via 資料，但 E-PAD 還沒填（點一下跳到第一顆）">⚠ E-PAD 未填 ${n} 顆</button>` : ''}</span>`;
+}
+function epadGoMiss(cat) {
+  const key = epadMissList(cat)[0];
+  const tr = key && document.querySelector(`#comp-container tr[data-speckey="${CSS.escape(key)}"]`);
+  if (!tr) return;
+  tr.scrollIntoView({ block: 'center' });
+  const el = tr.querySelector('.epad-miss'); if (el && el.focus) el.focus({ preventScroll: true });
+}
+function epadRefresh(el) {
+  const key = el.dataset.comp, comp = p2CompOf(key);
+  const e = comp ? epadInfo(comp, thermalSpecs[key]) : null;
+  if (e) { el.classList.toggle('epad-miss', !!(e.miss || e.bad)); el.title = e.bad ? '看不懂「' + e.raw + '」，請用 L×W（例 4.6×4.6）' : EPAD_TIP; }
+  Object.keys(CATEGORIES).forEach(c => { const x = document.getElementById('epad-chip-' + c); if (x) x.outerHTML = epadChipHtml(c); });
 }
 
 /* ---- 2R：另一面也散熱（thermal_specs[元件].path2）----
@@ -8548,6 +8667,10 @@ function onCellChange(el) {
     }
   }
 
+  // 同料號共用規格：來源的尺寸改了 → 引用它的那幾列一起換
+  if (SG_LINK_SPEC2.some(f => f.key === field) && sgLinkPushSpec2(compKey)) setTimeout(renderAllCategories, 0);
+  if (field === 'epadSize') { epadRefresh(el); viaRenderSoon(); }   // 就地更新紅框與未填數；Thermal Via 頁直接吃這個值
+
   // 主散熱路徑改變 → Thermal Via 才有的「E-PAD 大小」分支欄要跟著出現/隱藏。
   // 這是 select 的 onchange(提交事件)，重繪不會打斷打字；捲動位置由 renderAllCategories 還原。
   if (field === 'heatDirection') renderAllCategories();
@@ -8609,14 +8732,8 @@ function applyPadAutoCalcData(compKey) {
 
   // 取得元件功率
   let P = 0;
-  if (currentProjectData) {
-    for (const catInfo of Object.values(CATEGORIES)) {
-      const found = (currentProjectData[catInfo.field] || [])
-        .find(c => (c.Component || '').replace(/ /g,'_').replace(/\//g,'-') === compKey
-                || c.Component === compKey);
-      if (found) { P = parseFloat(found['Power(W)']) || 0; break; }
-    }
-  }
+  const pc = p2CompOf(compKey);   // 兩頁同專案時用 EE/RF/PWR 頁的最新值（剛快選、還沒存的元件也找得到）
+  if (pc) P = parseFloat(pc['Power(W)']) || 0;
   if (P > 5) return; // 高功率由使用者自行填寫(不自動算)
 
   const { bossSize, timSize } = calcBossResult(L, W);
@@ -8759,8 +8876,8 @@ function collectExportDataByCategory() {
         qty: (comp.Qty === undefined || comp.Qty === null || comp.Qty === '') ? '—' : comp.Qty,
         power: (comp['Power(W)'] === undefined || comp['Power(W)'] === null || comp['Power(W)'] === '') ? '—' : comp['Power(W)'],
         heatSourceSize: spec.heatSourceSize || '-',
-        // E-PAD 大小只在主散熱路徑 = Thermal Via 時有意義，其餘情況不輸出殘值
-        epadSize: ((spec.heatDirection === 'Thermal Via' || (spec.heatDirection === 'IC top' && p2ModeOf(spec))) && spec.epadSize) ? spec.epadSize : '-',
+        // E-PAD 只在有 Thermal Via（EE 清單填了、或主散熱路徑要穿板）時有意義，其餘情況不輸出殘值（與畫面一致）
+        epadSize: epadInfo(comp, spec).text || '-',
         heatSourceHeight: spec.heatSourceHeight || '-',
         bossSize: timNa ? TIM_NA_TEXT : bossSizeDisplay,
         bossSurface: timNa ? TIM_NA_TEXT : (spec.bossSurface || '-'),
@@ -8924,8 +9041,11 @@ function eeImportExcel(fileInput) {
         const compName = String(row[1] || '').trim();
         if (!compName) continue;
 
-        const specKey = nameToSpecKey[compName];
+        let specKey = nameToSpecKey[compName];
         if (!specKey) continue;
+        // 同料號共用規格：尺寸只維護在來源那一顆 → 寫到來源，再推給引用它的
+        const lm = sgLinkMaster(items.find(c => c && sgSpecKey(c.Component) === specKey), currentProjectData);
+        if (lm) specKey = sgSpecKey(lm.comp.Component);
 
         if (!thermalSpecs[specKey]) thermalSpecs[specKey] = {};
         const spec = thermalSpecs[specKey];
@@ -8940,6 +9060,7 @@ function eeImportExcel(fileInput) {
         setField('heatSourceHeight', row[3]);
         // 元件大小變了 → 跟手動輸入走同一段連動（Pad → 重算凸台/TIM Size；Putty＋自動帶入 → 凸台同步）
         if (spec.heatSourceSize !== sizeBefore) applyHeatSourceSizeEffects(specKey);
+        sgLinkPushSpec2(specKey);
         imported++;
       }
 
@@ -9517,6 +9638,10 @@ function sgRenderProjectComponents() {
     items.forEach((comp, idx) => {
       const c = catKey, i = idx;
       const typeVal = comp.Type || '';
+      // 同料號共用規格：linkM＝這顆引用的來源元件（有就把規格類欄位鎖成純文字），linkN＝有幾顆引用這一顆
+      const linkM = sgLinkMaster(comp);
+      const linkN = linkM ? 0 : sgLinkFollowers(comp).length;
+      const linkTip = linkM ? '取自同專案的「' + (linkM.comp.Component || '(未命名)') + '」：請到那一列修改；要填不同的值請先按「解除共用」' : '';
       const isPredefined = SG_TYPE_OPTIONS.includes(typeVal);
       const selectVal = isPredefined ? typeVal : (typeVal ? '其他' : '');
       const customVal = (!isPredefined && typeVal) ? typeVal : '';
@@ -9586,14 +9711,15 @@ function sgRenderProjectComponents() {
       const specCell =
         `<div class="sg-spec-btns">` +
         `<button class="sg-spec-btn sg-spec-view sg-spec-ro${specN ? ' has-file' : ''}" ${specN ? '' : 'disabled'} title="${escapeAttr(specTipView)}" onclick="sgSpecView('${c}',${i})">👁${specBadge}</button>` +
-        `<button class="sg-spec-btn sg-spec-up" title="${escapeAttr(specTipUp)}" onclick="sgSpecUpload('${c}',${i})">↑</button>` +
+        `<button class="sg-spec-btn sg-spec-up" ${linkM ? 'disabled' : ''} title="${escapeAttr(linkM ? linkTip : specTipUp)}" onclick="sgSpecUpload('${c}',${i})">↑</button>` +
         `<button class="sg-spec-btn sg-spec-down sg-spec-ro" ${specN ? '' : 'disabled'} title="${escapeAttr(specTipDown)}" onclick="sgSpecDownload('${c}',${i})">↓</button>` +
-        `<button class="sg-spec-btn danger" ${specN ? '' : 'disabled'} title="${escapeAttr(specTipDel)}" onclick="sgSpecDelete('${c}',${i})">🗑</button>` +
+        `<button class="sg-spec-btn danger" ${specN && !linkM ? '' : 'disabled'} title="${escapeAttr(linkM ? linkTip : specTipDel)}" onclick="sgSpecDelete('${c}',${i})">🗑</button>` +
         `<button class="sg-spec-btn sg-spec-ro" title="${escapeAttr(specTipList)}" onclick="sgSpecInfo('${c}',${i})">🕘</button>` +
         `</div>`;
       const refBadge = refLocked
         ? `<div class="sg-ref-badge locked"><span class="sg-ref-origin" title="${escapeAttr(refTip)}">↩ 參照自 ${escapeHtml(refOrigin)}</span><button class="sg-ref-detach-btn" onclick="sgDetachRef('${c}',${i})" title="解除後可自行修改瓦數">🔓 解除參照</button>${sgRefSyncBadge(comp, c, i)}</div>`
         : (refOrigin ? `<div class="sg-ref-badge faded"><span class="sg-ref-origin" title="${escapeAttr(refTip)}">曾參照自 ${escapeHtml(refOrigin)}</span>${sgRefSyncBadge(comp, c, i)}</div>` : '');
+      const linkBadge = sgLinkBadgeHtml(comp, c, i);
       const pwCell = (fieldName, val) => refLocked
         ? `<span class="sg-locked-val" title="瓦數已鎖定，請先按「解除參照」">${escapeHtml(String(val ?? ''))}</span>`
         : `<input class="sg-cell-input" type="number" step="any" value="${escapeAttr(val ?? '')}" data-cat="${c}" data-idx="${i}" data-field="${fieldName}" onchange="sgOnCompEdit(this)">`;
@@ -9601,10 +9727,10 @@ function sgRenderProjectComponents() {
       const measHot = sgMeasHtml(comp, c, i, 'hot', refLocked);
       const measRt = sgMeasHtml(comp, c, i, 'rt', refLocked);
       html += `<tr${(measHot || measRt) ? ' class="sg-has-meas"' : ''}>
-        <td class="sg-edit-cell"><input class="sg-cell-input comp-name" type="text" value="${escapeHtml(comp.Component || '')}" data-cat="${c}" data-idx="${i}" data-field="Component" onchange="sgOnCompEdit(this)">${refBadge}</td>
-        <td class="sg-edit-cell"><div class="sg-type-cell"><select data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnTypeChange(this)"><option value="">--</option>${SG_TYPE_OPTIONS.map(o => `<option value="${o}"${selectVal === o ? ' selected' : ''}>${o}</option>`).join('')}</select><input type="text" class="sg-type-custom${customVisible}" value="${escapeHtml(customVal)}" placeholder="自訂類型" data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnCompEdit(this)"></div></td>
+        <td class="sg-edit-cell"><div class="sg-name-row"><button type="button" class="sg-drag-h" data-cat="${c}" data-idx="${i}" onpointerdown="sgDragStart(event,'${c}',${i})" onkeydown="sgDragKey(event,'${c}',${i})" title="按住上下拖曳調整順序（也可以點一下再按鍵盤 ↑ ↓）。順序連動 TH/ME、模擬與實測驗證頁" aria-label="拖曳調整順序">⠿</button><input class="sg-cell-input comp-name" type="text" value="${escapeHtml(comp.Component || '')}" data-cat="${c}" data-idx="${i}" data-field="Component" onchange="sgOnCompEdit(this)"></div>${refBadge}${linkBadge}</td>
+        <td class="sg-edit-cell">${linkM ? `<span class="sg-locked-val" title="${escapeAttr(linkTip)}">${escapeHtml(typeVal || '—')}</span>` : `<div class="sg-type-cell"><select data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnTypeChange(this)"><option value="">--</option>${SG_TYPE_OPTIONS.map(o => `<option value="${o}"${selectVal === o ? ' selected' : ''}>${o}</option>`).join('')}</select><input type="text" class="sg-type-custom${customVisible}" value="${escapeHtml(customVal)}" placeholder="自訂類型" data-cat="${c}" data-idx="${i}" data-field="Type" onchange="sgOnCompEdit(this)"></div>`}</td>
         <td class="sg-edit-cell sg-qty-col"><input class="sg-cell-input" type="number" min="0" value="${escapeAttr(comp.Qty ?? 1)}" data-cat="${c}" data-idx="${i}" data-field="Qty" onchange="sgOnCompEdit(this)"></td>
-        <td class="sg-edit-cell sg-limit-col"><input class="sg-cell-input${CompMerge.limitSuspect(comp) ? ' sg-suspect' : ''}" type="number" step="any" min="0" value="${escapeAttr(comp['Limit(C)'] ?? '')}" placeholder="—" title="元件允許的最高運作溫度（datasheet）。下方小下拉是「限溫對象」：這個溫度指的是 Tj（晶片接面）還是 Tc（外殼）。5G-RRU 以此算裕度：允許溫升 = 限溫 − 內部溫降 − 局部環溫（以 Tc 判定時內部溫降不含 Rjc）" data-cat="${c}" data-idx="${i}" data-field="Limit(C)" onchange="sgOnCompEdit(this)"><div class="sg-lim-extra">${sgLimitExtraHtml(comp, c, i)}</div></td>
+        <td class="sg-edit-cell sg-limit-col">${linkM ? `<span class="sg-locked-val" title="${escapeAttr(linkTip)}">${escapeHtml(String(comp['Limit(C)'] ?? '—'))}</span>` : `<input class="sg-cell-input${CompMerge.limitSuspect(comp) ? ' sg-suspect' : ''}" type="number" step="any" min="0" value="${escapeAttr(comp['Limit(C)'] ?? '')}" placeholder="—" title="元件允許的最高運作溫度（datasheet）。下方小下拉是「限溫對象」：這個溫度指的是 Tj（晶片接面）還是 Tc（外殼）。5G-RRU 以此算裕度：允許溫升 = 限溫 − 內部溫降 − 局部環溫（以 Tc 判定時內部溫降不含 Rjc）" data-cat="${c}" data-idx="${i}" data-field="Limit(C)" onchange="sgOnCompEdit(this)">`}<div class="sg-lim-extra">${sgLimitExtraHtml(comp, c, i)}</div></td>
         <td class="sg-edit-cell sg-pd-cell">${pwCell('Power(W)', comp['Power(W)'])}<div class="sg-meas-slot" data-cond="hot">${measHot}</div></td>
         <td class="sg-edit-cell sg-pd-cell">${pwCell('Power_RT(W)', comp['Power_RT(W)'])}<div class="sg-meas-slot" data-cond="rt">${measRt}</div></td>
         <td class="sg-edit-cell sg-rth-cell">${rthCell}</td>
@@ -9622,7 +9748,7 @@ function sgRenderProjectComponents() {
         </div></td>
         <td class="sg-edit-cell sg-spec-cell">${specCell}</td>
         <td class="sg-edit-cell sg-note-cell">${noteCell}</td>
-        <td class="sg-edit-cell" style="text-align:center; white-space:nowrap;"><button class="sg-move-btn" onclick="sgMoveComp('${c}',${i},-1)" ${i === 0 ? 'disabled' : ''} title="上移（順序連動 Tab2/Tab3）">&#9650;</button><button class="sg-move-btn" onclick="sgMoveComp('${c}',${i},1)" ${i === items.length - 1 ? 'disabled' : ''} title="下移（順序連動 Tab2/Tab3）">&#9660;</button> <button class="sg-comp-del-btn" onclick="sgDeleteComp('${c}',${i})" title="刪除此元件">&#10060;</button></td>
+        <td class="sg-edit-cell" style="text-align:center; white-space:nowrap;"><button type="button" class="sg-link-btn sg-spec-ro${linkM || linkN ? ' on' : ''}" onclick="sgLinkOpen('${c}',${i})" title="${escapeAttr(linkM ? '規格取自同專案的「' + (linkM.comp.Component || '') + '」（點一下看細節或解除）' : (linkN ? '這顆的規格有 ' + linkN + ' 顆元件共用' : '同一顆料、不同功能：引用同專案另一顆的規格書／熱阻／限溫／尺寸，或再建一筆'))}" aria-label="同料號共用規格">🔗</button><button class="sg-comp-del-btn" onclick="sgDeleteComp('${c}',${i})" title="刪除此元件">&#10060;</button></td>
       </tr>`;
     });
 
@@ -9814,7 +9940,7 @@ function sgOnCompEdit(el) {
   // 算出一個超大負裕度，看起來像元件要燒掉而不是「還沒填」。
   if (SG_SHARED_NUM_FIELDS.includes(field) && (val === '' || val === null || (typeof val === 'number' && isNaN(val)))) {
     delete sgProjectData[fieldKey][idx][field];
-    if (field === 'Limit(C)') sgRefreshLimitCell(cat, idx, el);
+    if (field === 'Limit(C)') { sgRefreshLimitCell(cat, idx, el); sgLinkPushCells(sgProjectData[fieldKey][idx], field); }
     if (field === 'Power(W)') sgRefreshMeasCells(cat, idx, el);
     return;
   }
@@ -9826,6 +9952,8 @@ function sgOnCompEdit(el) {
   if ((field === 'TV_ID_mil' || field === 'TV_Qty' || field === 'Component') && typeof viaUpdateBadge === 'function') viaUpdateBadge();
   // 限溫對象的自動判定看類型與名稱、疑似範例值看限溫 → 這三欄改了就地更新限溫欄（不整表重繪）
   if (field === 'Limit(C)' || field === 'Type' || field === 'Component') sgRefreshLimitCell(cat, idx, el);
+  // 同料號共用規格：來源改了 → 引用它的那幾顆一起改（只換那幾列的文字，不整表重繪）
+  if (field === 'Limit(C)' || field === 'Type') sgLinkPushCells(sgProjectData[fieldKey][idx], field);
 }
 
 /* ── 限溫欄：限溫對象（Limit_Ref：Tj／Tc）＋限溫疑似範例值 ─────────────────────────
@@ -9836,6 +9964,7 @@ function sgLimitExtraHtml(comp, cat, i) {
   const auto = (() => { const o = Object.assign({}, comp); delete o.Limit_Ref; return CompMerge.limitRef(o, cat); })();
   const cur = comp.Limit_Ref == null ? '' : String(comp.Limit_Ref);
   const known = cur === '' || cur === 'Tj' || cur === 'Tc';
+  if (sgLinkMaster(comp)) return `<span class="sg-lim-linked" title="限溫對象：與共用規格的那一顆相同">${escapeHtml(cur || auto.ref)}</span>`;
   let opts = `<option value=""${cur === '' ? ' selected' : ''}>自動·${auto.ref}</option>` +
              `<option value="Tj"${cur === 'Tj' ? ' selected' : ''}>Tj 接面</option>` +
              `<option value="Tc"${cur === 'Tc' ? ' selected' : ''}>Tc 外殼</option>`;
@@ -9853,6 +9982,7 @@ function sgOnLimitRefChange(sel) {
   if (!comp) return;
   if (sel.value === 'Tj' || sel.value === 'Tc') comp.Limit_Ref = sel.value;
   else if (sel.value === '') delete comp.Limit_Ref;
+  sgLinkPushCells(comp, 'Limit(C)');
   sgRefreshLimitCell(cat, idx, sel);
 }
 function sgConfirmLimitOk(cat, idx) {
@@ -9862,6 +9992,7 @@ function sgConfirmLimitOk(cat, idx) {
   if (!sus) return;
   if (!confirm(`確認「${comp.Component || '(未命名)'}」的限溫 ${sus.value} °C 是實際規格？\n\n提醒原因：${sus.note}。\n\n確認後不再提醒（限溫之後改成別的值會再提醒）。記得按「儲存」寫回資料庫。`)) return;
   comp._limit_ok = sus.value;
+  sgLinkPushCells(comp, 'Limit(C)');
   sgRefreshLimitCell(cat, idx);
 }
 /* 就地更新某一列的限溫欄（虛線框、限溫對象、提醒）與上方橫幅。el＝觸發的欄位（找得到同一列就不用重新查表） */
@@ -9887,7 +10018,7 @@ function sgRenderLimitSuspectBanner() {
   const list = [];
   if (sgProjectData) for (const [catKey, catInfo] of Object.entries(SG_CAT_MAP)) {
     (sgProjectData[catInfo.field] || []).forEach((comp, idx) => {
-      const s = CompMerge.limitSuspect(comp);
+      const s = sgLinkMaster(comp) ? null : CompMerge.limitSuspect(comp);   // 共用規格的只列來源那一顆
       if (s) list.push({ catKey, idx, name: comp.Component || '(未命名)', value: s.value, note: s.note });
     });
   }
@@ -10418,7 +10549,7 @@ function sgPickerAdd(cat, projId, compName) {
     overrides._pd_meas_from = g.projName;
   }
   sgProjectData[fieldKey].push(sgMakeComp(cat, overrides));
-  // TH/ME 頁的「元件大小／元件高度」是這顆料的封裝規格 → 來源當初有填就直接抄過來。
+  // TH/ME 頁填的內容（尺寸、E-PAD、TIM／凸台、主散熱路徑、Thermal Via 設計）→ 來源當初有填就直接抄過來。
   // （值存在 thermal_specs，不在元件物件上，所以走 sgApplySpec2 處理兩頁專案不同步的情況）
   const s2 = sgApplySpec2(sgProjectId, c.name, c.spec2);
   sgPickerClose(cat);
@@ -10639,20 +10770,27 @@ function sgRthOpen(cat, idx) {
   }));
   if (!_sgRthRows.length) _sgRthRows.push({ type: 'JA', value: '', cond: '', primary: true });
   const who = document.getElementById('sg-rth-comp');
-  if (who) who.textContent = '元件：' + (comp.Component || '(未命名)');
+  const lm = sgLinkMaster(comp);
+  if (who) who.textContent = '元件：' + (comp.Component || '(未命名)') +
+    (lm ? '　（熱阻取自「' + (lm.comp.Component || '(未命名)') + '」，僅供檢視；請到那一列修改）' : '');
   sgRthRender();
   const saveBtn = document.getElementById('sg-rth-save');
   const addBtn = document.getElementById('sg-rth-add');
-  if (saveBtn) saveBtn.style.display = isProtected ? 'none' : '';
-  if (addBtn) addBtn.style.display = isProtected ? 'none' : '';
+  if (saveBtn) saveBtn.style.display = _sgRthRO() ? 'none' : '';
+  if (addBtn) addBtn.style.display = _sgRthRO() ? 'none' : '';
   const m = document.getElementById('sg-rth-modal');
   if (m) m.style.display = 'flex';
 }
 
+/* 未解鎖、或這顆的規格取自同專案另一顆（同料號共用規格）→ 只能看 */
+function _sgRthRO() {
+  const t = _sgRthTarget;
+  return isProtected || !!(t && sgLinkMaster(_sgSpecComp(t.cat, t.idx)));
+}
 function sgRthRender() {
   const tb = document.getElementById('sg-rth-rows');
   if (!tb) return;
-  const ro = isProtected;   // 未解鎖 → 可檢視不可編輯
+  const ro = _sgRthRO();   // 可檢視不可編輯
   tb.innerHTML = _sgRthRows.map((r, k) =>
     `<tr>
       <td style="text-align:center"><input type="radio" name="sg-rth-primary" ${r.primary ? 'checked' : ''} ${ro ? 'disabled' : ''} onchange="sgRthSetPrimary(${k})" title="設為主要（顯示在表格欄位）"></td>
@@ -10711,7 +10849,7 @@ function sgRthClose() {
   _sgRthTarget = null; _sgRthRows = [];
 }
 function sgRthSave() {
-  if (isProtected) { sgRthClose(); return; }
+  if (_sgRthRO()) { sgRthClose(); return; }
   const t = _sgRthTarget;
   if (!t) return;
   const comp = _sgSpecComp(t.cat, t.idx);
@@ -10722,6 +10860,7 @@ function sgRthSave() {
   if (cleaned.length && !cleaned.some(r => r.primary)) cleaned[0].primary = true;
   if (cleaned.length) comp.Rth = cleaned; else delete comp.Rth;
   sgSyncRjc(comp);   // θJC → R_jc（供 5G-RRU 體積評估使用）
+  sgLinkPush(comp, ['Rth']);
   sgRthClose();
   const y = window.scrollY;
   sgRenderProjectComponents();
@@ -11493,6 +11632,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); sgRefSyncClose(); }
     return;
   }
+  if (_sgLink) { if (e.key === 'Escape') { e.preventDefault(); sgLinkClose(); } return; }
   const rth = document.getElementById('sg-rth-modal');
   if (rth && rth.style.display !== 'none' && rth.style.display !== '') {
     if (e.key === 'Escape') { e.preventDefault(); sgRthClose(); }
@@ -11536,8 +11676,9 @@ function sgSpecList(comp) {
 function sgSpecStore(comp, list) {
   if (!comp) return;
   const arr = (list || []).filter(s => s && s.path);
-  if (!arr.length) { delete comp.SpecFile; return; }
-  comp.SpecFile = (arr.length === 1) ? arr[0] : arr;
+  if (!arr.length) delete comp.SpecFile;
+  else comp.SpecFile = (arr.length === 1) ? arr[0] : arr;
+  sgLinkPush(comp, ['SpecFile']);   // 同料號共用規格：引用這顆的一起換
 }
 /* 規格書顯示用檔名（沒有檔名就退回路徑尾巴，不顯示空白） */
 function sgSpecName(s) {
@@ -11565,7 +11706,7 @@ function sgSpecUpload(cat, idx, mode, at) {
     return;
   }
   const comp = _sgSpecComp(cat, idx);
-  if (!comp) return;
+  if (!comp || sgLinkMaster(comp)) return;   // 規格取自另一顆 → 到那一列上傳
   if (!comp.Component || !String(comp.Component).trim()) {
     alert('請先填寫元件名稱，再上傳規格書（檔案會以元件名稱命名）。');
     return;
@@ -11675,6 +11816,7 @@ function sgSpecDelete(cat, idx) {
 async function sgSpecDeleteAt(cat, idx, k) {
   if (isProtected) { alert('請先解鎖密碼保護'); return; }
   const comp = _sgSpecComp(cat, idx);
+  if (sgLinkMaster(comp)) return;
   const list = sgSpecList(comp);
   const spec = list[k];
   if (!spec || !spec.path) return;
@@ -11732,7 +11874,8 @@ function sgSpecListRender() {
   if (!st) return;
   const comp = _sgSpecComp(st.cat, st.idx, st.src);
   const list = sgSpecList(comp);
-  const readOnly = isProtected || st.src === 'tab2';   // TH/ME 頁只負責看，寫入入口留在 Tab1
+  const linkM = st.src === 'tab2' ? null : sgLinkMaster(comp);
+  const readOnly = isProtected || st.src === 'tab2' || !!linkM;   // TH/ME 頁只負責看，寫入入口留在 Tab1
   const who = document.getElementById('sg-speclist-who');
   if (who) {
     who.textContent = '元件：' + ((comp && comp.Component) || '(未命名)') +
@@ -11770,7 +11913,9 @@ function sgSpecListRender() {
   const hint = document.getElementById('sg-speclist-hint');
   if (hint) {
     hint.style.display = readOnly ? '' : 'none';
-    hint.textContent = (st.src === 'tab2')
+    hint.textContent = linkM
+      ? '（規格書取自同專案的「' + (linkM.comp.Component || '') + '」；要上傳、取代或刪除請到那一列）'
+      : (st.src === 'tab2')
       ? '（這裡只提供檢視／下載；要上傳、取代或刪除請到「EE/RF/PWR-專案元件清單」）'
       : '（未解鎖，僅供檢視／下載；要上傳、取代或刪除請先解除密碼保護）';
   }
@@ -12193,30 +12338,54 @@ function sgApplyMeasured(cat, idx, field) {
    ⚠ 一律不自動覆蓋：本專案可能刻意填了不同的值（UX 慣例：建議值 click-to-apply，
      不直接改使用者輸入）。功耗／E-Pad 尺寸／導熱方式／TIM／備註都**不在**同步範圍 ——
      那些跟著各專案自己的工況與散熱設計走。 */
-/* Tab2（TH/ME 頁）裡「屬於這顆料本身」的兩個欄位：封裝外型尺寸與最大高度。
-   它們是這顆料的規格，不是各專案自己的散熱設計 → 一起納入「參照」：
-   快選帶入時來源有填就抄過來，之後來源有更新也會出現在「↻ 來源有更新」清單裡。
-   ⚠ 凸台大小／TIM／E-PAD／IC 距離 HSK 一律不納入 —— 那些跟著各專案自己的散熱設計走。
-   ⚠ 這兩個值存在 `thermal_specs[specKey]`（Tab2 的資料），不在元件物件上，
-      所以取用／寫入都要走 sgSpecKey(元件名) 這把 key。 */
+/* 快選帶入 TH/ME 頁的內容：使用者要求「TH/ME 頁填的、Thermal Via 設計都要一起參照過來」→ 整筆 thermal_specs 帶走。
+   ⚠ 這些值存在 `thermal_specs[specKey]`（Tab2 的資料），不在元件物件上，取用／寫入都走 sgSpecKey(元件名)。
+   - SG_REF_SPEC2_FIELDS：這顆料本身的尺寸，逐欄比對；來源之後改了也會出現在「↻ 來源有更新」。
+   - SG_SPEC2_GROUPS：散熱設計，一組一組帶（TIM 類型與型號、凸台、厚度互相相依，不可以混到兩個專案的值）；
+     本專案這一組已經填過任何一格 → 整組不動。來源之後改了不提示（各專案的設計本來就會不同），只有「本專案整組還空著」才提示補上。
+   - 不帶：Thermal Via 的 pcbT（那是來源專案的板厚，本專案用自己的 PCB 板厚）、skip／skipNote（要不要納入熱流評估由本專案決定）。 */
 const SG_REF_SPEC2_FIELDS = [
   { key: 'heatSourceSize',   label: '元件大小(mm)' },
   { key: 'heatSourceHeight', label: '元件高度(max)(mm)' },
+  { key: 'epadSize',         label: 'E-PAD(mm)', fillOnly: true },   // 來源沒填就不比對（本專案自己填的是對的）
 ];
+const SG_SPEC2_GROUPS = [
+  { key: 'g:tim',  label: 'TIM／凸台', keys: ['timType', 'timModel', 'timThickness', 'timSize', 'bossSizeType', 'bossSize', 'bossSurface', 'icToHSK', 'padAuto', 'padUnlock'] },
+  { key: 'g:path', label: '主散熱路徑', keys: ['heatDirection', 'path2', 'path2Tim', 'path2Model'] },
+  { key: 'g:via',  label: 'Thermal Via 設計', keys: ['via'] },
+  { key: 'g:note', label: 'TH/ME 備註', keys: ['note'], quiet: true },   // quiet：快選時帶，之後不提示
+];
+const _sp2Blank = v => v === undefined || v === null || v === false || (typeof v === 'object' ? !Object.keys(v).length : String(v).trim() === '');
 
-/* 從某專案的 thermal_specs 撈出這顆元件的那兩個值（空的就不放進來，不寫 ''） */
+/* 從某專案的 thermal_specs 撈出這顆元件要帶走的內容（空的就不放進來，不寫 ''） */
 function sgPickSpec2(specs, name) {
   const s = specs && specs[sgSpecKey(name)];
   if (!s) return null;
   const out = {};
-  SG_REF_SPEC2_FIELDS.forEach(f => {
-    const v = s[f.key];
-    if (v !== undefined && v !== null && String(v).trim() !== '') out[f.key] = String(v).trim();
-  });
+  SG_REF_SPEC2_FIELDS.forEach(f => { if (!_sp2Blank(s[f.key])) out[f.key] = String(s[f.key]).trim(); });
+  SG_SPEC2_GROUPS.forEach(g => g.keys.forEach(k => {
+    let v = _sgClone(s[k]);
+    if (k === 'via' && v && typeof v === 'object') { delete v.pcbT; delete v.skip; delete v.skipNote; }
+    if (!_sp2Blank(v)) out[k] = v;
+  }));
   return Object.keys(out).length ? out : null;
 }
+/* 把 vals 併進 cur（就地改）：只填空格、散熱設計整組判斷；force＝尺寸類欄位允許覆蓋。回傳實際帶入的欄位／組的 key */
+function sgMergeSpec2(cur, vals, force) {
+  const done = [];
+  SG_REF_SPEC2_FIELDS.forEach(f => {
+    if (_sp2Blank(vals[f.key]) || !(force || _sp2Blank(cur[f.key]))) return;
+    cur[f.key] = String(vals[f.key]).trim(); done.push(f.key);
+  });
+  SG_SPEC2_GROUPS.forEach(g => {
+    if (!g.keys.some(k => !_sp2Blank(vals[k])) || g.keys.some(k => !_sp2Blank(cur[k]))) return;
+    g.keys.forEach(k => { if (!_sp2Blank(vals[k])) cur[k] = _sgClone(vals[k]); });
+    done.push(g.key);
+  });
+  return done;
+}
 function sgSpec2Label(k) {
-  const f = SG_REF_SPEC2_FIELDS.find(x => x.key === k);
+  const f = SG_REF_SPEC2_FIELDS.find(x => x.key === k) || SG_SPEC2_GROUPS.find(x => x.key === k);
   return f ? f.label : k;
 }
 
@@ -12448,10 +12617,7 @@ function sgMergeSpec2Into(specsMap, pending) {
   let n = 0;
   Object.entries(pending || {}).forEach(([key, vals]) => {
     const cur = Object.assign({}, specsMap[key] || {});
-    Object.entries(vals || {}).forEach(([k, v]) => {
-      const c = cur[k];
-      if (c === undefined || c === null || String(c).trim() === '') { cur[k] = v; n++; }
-    });
+    n += sgMergeSpec2(cur, vals || {}).length;
     if (Object.keys(cur).length) specsMap[key] = cur;
   });
   return n;
@@ -12472,38 +12638,34 @@ function applyHeatSourceSizeEffects(compKey) {
   return false;
 }
 
-/* 把來源專案的「元件大小／元件高度」套到本專案的同名元件。
+/* 把來源專案 TH/ME 頁的內容（sgPickSpec2：尺寸、TIM／凸台、主散熱路徑、Via 設計）套到本專案的同名元件。
    ⚠ thermal_specs 與 rf_data 同屬一個專案 document，但 Tab1/Tab2 各有獨立的專案選單：
      (a) Tab2 正好載入同一個專案 → 直接寫進記憶體的 thermalSpecs，畫面即時反映；
      (b) 沒有 → 只能先暫存（寫進 Tab2 的副本會污染「別的專案」的資料），
          由 saveAllTabs 併進這個專案的 thermal_specs。
    一律「只填空格」：本專案已經填過的值不覆蓋（可能是刻意量到不同的尺寸）。
-   force=true（↻ 來源有更新逐欄套用）才允許覆蓋既有值。 */
+   force=true（↻ 來源有更新逐欄套用）才允許覆蓋既有的尺寸；散熱設計一律「整組還空著」才帶。 */
 function sgApplySpec2(projId, compName, vals, force) {
   const clean = {};
-  SG_REF_SPEC2_FIELDS.forEach(f => {
-    const v = vals && vals[f.key];
-    if (v !== undefined && v !== null && String(v).trim() !== '') clean[f.key] = String(v).trim();
-  });
+  Object.entries(vals || {}).forEach(([k, v]) => { if (!_sp2Blank(v)) clean[k] = _sgClone(v); });
   if (!Object.keys(clean).length || !compName) return { applied: [], pending: false };
   const key = sgSpecKey(compName);
 
   if (projId && currentProjectId && currentProjectId === projId) {
     const spec = thermalSpecs[key] || (thermalSpecs[key] = {});
-    const applied = [];
-    Object.entries(clean).forEach(([k, v]) => {
-      const cur = spec[k];
-      if (force || cur === undefined || cur === null || String(cur).trim() === '') { spec[k] = v; applied.push(k); }
-    });
+    const applied = sgMergeSpec2(spec, clean, force);
     if (!Object.keys(spec).length) delete thermalSpecs[key];
-    if (applied.includes('heatSourceSize')) applyHeatSourceSizeEffects(key);
+    // 元件大小與 TIM／凸台一起從同一個來源帶來 → 凸台、TIM Size 已經是配好的，照抄；
+    // 只帶到其中一邊（另一邊是本專案自己填的）→ 走原本的自動連動重算
+    if (applied.includes('heatSourceSize') !== applied.includes('g:tim')) applyHeatSourceSizeEffects(key);
+    if (applied.length) sgLinkPushSpec2(key);
     if (applied.length && currentProjectData) renderAllCategories();
     return { applied, pending: false };
   }
   if (!projId) return { applied: [], pending: false };
   const bag = sgPendingSpec2[projId] || (sgPendingSpec2[projId] = {});
   bag[key] = Object.assign({}, bag[key], clean);
-  return { applied: Object.keys(clean), pending: true };
+  return { applied: sgMergeSpec2({}, clean), pending: true };
 }
 
 /* 來源元件（同一個專案 id ＋ 同名）。回傳 null = 沒有參照；{gone} = 來源已不在（參照失效）；{pending} = 快取還沒讀好。 */
@@ -12551,7 +12713,9 @@ function sgRefDiff(comp, cat) {
   const r = sgRefSource(comp, cat);
   if (!r || r.pending || r.gone) return [];
   const out = [];
+  const linked = !!sgLinkMaster(comp);   // 規格取自同專案另一顆 → 那些欄位跟著它，不跟別的專案比
   SG_REF_SPEC_FIELDS.forEach(f => {
+    if (linked && SG_LINK_FIELDS.some(x => x.key === f.key)) return;
     const mine = comp[f.key], theirs = r.src[f.key];
     if (_sgRefNorm(mine) === _sgRefNorm(theirs)) return;
     const myText = sgRefValText(f.key, mine), thText = sgRefValText(f.key, theirs);
@@ -12566,12 +12730,26 @@ function sgRefDiff(comp, cat) {
     const theirs = r.spec2 || {};
     SG_REF_SPEC2_FIELDS.forEach(f => {
       const a = _sgRefNorm(mine[f.key]), b = _sgRefNorm(theirs[f.key]);
-      if (a === b) return;
+      if (a === b || linked || (f.fillOnly && b === '')) return;
       out.push({ key: f.key, label: f.label + '（TH/ME 頁）', myText: a, thText: b,
                  srcVal: theirs[f.key], clears: b === '', spec2: true });
     });
+    // 散熱設計（TIM／凸台、主散熱路徑、Via 設計）：本專案整組還空著、來源有 → 提示可以補上
+    SG_SPEC2_GROUPS.forEach(g => {
+      if (g.quiet || g.keys.some(k => !_sp2Blank(mine[k])) || !g.keys.some(k => !_sp2Blank(theirs[k]))) return;
+      const vals = {}; g.keys.forEach(k => { if (!_sp2Blank(theirs[k])) vals[k] = theirs[k]; });
+      out.push({ key: g.key, label: g.label + '（TH/ME 頁）', myText: '', thText: sgSpec2GroupText(g.key, vals), srcVal: vals, clears: false, spec2: true });
+    });
   }
   return out;
+}
+
+function sgSpec2GroupText(key, v) {
+  if (key === 'g:tim') return [v.timType, v.timModel, v.bossSize ? '凸台 ' + v.bossSize : v.bossSizeType, v.timThickness ? '厚 ' + v.timThickness : '', v.icToHSK ? '距 HSK ' + v.icToHSK : ''].filter(Boolean).join('・');
+  if (key === 'g:path') return (v.heatDirection || '') + p2ExportText(v);
+  if (key === 'g:via') { const x = v.via || {}, f = ViaCalc.FILLS.find(y => y.key === x.fill);
+    return [x.pattern === 'staggered' ? '交錯' : '矩陣', x.shape === 'circle' && x.padD ? '焊盤 ⌀' + x.padD + ' mm' : '', x.qty ? x.qty + ' 顆' : '', x.diaMil ? '內徑 ' + x.diaMil + ' mil' : '', x.pitchMil ? '間距 ' + viaFmt(x.pitchMil, 2) + ' mil' : '', f ? '塞孔 ' + f.label : ''].filter(Boolean).join('・'); }
+  return String(v[Object.keys(v)[0]] || '');
 }
 
 function sgRefSyncBadge(comp, cat, idx) {
@@ -12659,8 +12837,9 @@ function sgRefSyncApply() {
           if (!Object.keys(thermalSpecs[key]).length) delete thermalSpecs[key];
         }
         if (d.key === 'heatSourceSize') applyHeatSourceSizeEffects(key);
+        sgLinkPushSpec2(key);
       } else {
-        sgApplySpec2(sgProjectId, comp.Component, { [d.key]: d.srcVal }, true);
+        sgApplySpec2(sgProjectId, comp.Component, d.key.startsWith('g:') ? d.srcVal : { [d.key]: d.srcVal }, true);
       }
       spec2Touched = true; n++;
       return;
@@ -12677,12 +12856,274 @@ function sgRefSyncApply() {
   });
   if (!n) { sgRefSyncClose(); return; }
   sgSyncRjc(comp);                 // 熱阻改了 → R_jc（5G-RRU 讀的那個欄位）跟著重算
+  sgLinkPush(comp, SG_LINK_FIELDS.map(f => f.key));   // 同料號共用規格：引用這顆的一起換
   if (spec2Touched && currentProjectData) renderAllCategories();   // TH/ME 頁同步重繪
   sgRefSyncClose();
   const y = window.scrollY;
   sgRenderProjectComponents();
   window.scrollTo(0, y);
   roToast('↻ 已套用 ' + n + ' 個欄位，請記得按「儲存」');
+}
+
+/* ── 同料號共用規格（同一個專案內）────────────────────────────────────────────
+   同一顆 IC 負責不同功能、瓦數不同 → 會分開建立好幾筆，但規格書是同一份。
+   作法：其中一筆當「來源」，其他筆引用它 —— 元件上存 `_spec_link` ＝ 來源元件的 `_cid`（改名、換順序都不會斷）。
+     共用（跟著來源、引用端鎖成純文字）：規格書、熱阻、限溫＋限溫對象、元件類型，TH/ME 頁的元件大小／高度／E-PAD。
+     各自獨立：名稱、數量、瓦數、TH Via、Temp Sensor、備註、TIM／凸台、主散熱路徑、Thermal Via 設計。
+   值照樣寫在每一筆自己身上（5G-RRU 讀元件上的欄位，不認得 _spec_link、原樣保留）→ 來源改了就當場推過去（sgLinkPush）。
+   ⚠ 只在「來源被改」時推，載入時不動資料：5G-RRU 也能改限溫，兩邊不同時顯示「↻ 與來源不同」讓使用者按，不靜默蓋掉。
+   來源不在了（刪除時會讓第一個引用者接手；別的工具刪掉的）→ 當成沒有引用，值保留、存檔時清掉標記。
+   快選到別的專案不帶 _spec_link（不在 SG_VARIANT_CARRY：那是本專案內的 id）。 */
+const SG_LINK_FIELDS = [
+  { key: 'SpecFile', label: '規格書' }, { key: 'Rth', label: '熱阻（θ/Ψ）' }, { key: 'Limit(C)', label: '限溫 (°C)' },
+  { key: 'Limit_Ref', label: '限溫對象 (Tj/Tc)' }, { key: '_limit_ok', label: '' }, { key: 'Type', label: '元件類型' },
+];
+const SG_LINK_SPEC2 = [
+  { key: 'heatSourceSize', label: '元件大小(mm)' }, { key: 'heatSourceHeight', label: '元件高度(max)(mm)' }, { key: 'epadSize', label: 'E-PAD(mm)' },
+];
+const _sgClone = v => (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+function sgAllComps(data) {
+  const out = [];
+  if (data) Object.entries(SG_CAT_MAP).forEach(([cat, info]) => (Array.isArray(data[info.field]) ? data[info.field] : [])
+    .forEach((comp, idx) => { if (comp) out.push({ cat, idx, comp }); }));
+  return out;
+}
+/* 這顆引用的來源（{ cat, idx, comp }）；沒有引用、來源不在了 → null。data 預設 EE/RF/PWR 頁的資料 */
+function sgLinkMaster(comp, data) {
+  if (!comp || !comp._spec_link) return null;
+  const all = sgAllComps(data || sgProjectData), seen = new Set([comp._cid]);
+  let id = comp._spec_link, hit = null;
+  while (id && !seen.has(id)) {               // 一般只有一層；別的來源造成多層時一路找到最上面那顆
+    seen.add(id);
+    const m = all.find(x => x.comp._cid === id);
+    if (!m) break;
+    hit = m; id = m.comp._spec_link;
+  }
+  return hit;
+}
+function sgLinkFollowers(comp, data) {
+  if (!comp || !comp._cid) return [];
+  return sgAllComps(data || sgProjectData).map(x => x.comp)
+    .filter(c => { if (c === comp || !c._spec_link) return false; const m = sgLinkMaster(c, data); return !!m && m.comp === comp; });
+}
+/* 來源 → 引用者：把指定的欄位推過去。回傳推到幾顆 */
+function sgLinkPush(comp, keys) {
+  const fs = sgLinkFollowers(comp);
+  fs.forEach(c => sgLinkCopy(comp, c, keys));
+  return fs.length;
+}
+function sgLinkCopy(from, to, keys) {
+  keys.forEach(k => { if (from[k] === undefined || from[k] === '') delete to[k]; else to[k] = _sgClone(from[k]); });
+  if (keys.includes('Rth')) sgSyncRjc(to);    // R_jc 依「這一筆自己的」主散熱路徑取 θJC
+}
+function sgLinkPushCells(comp, field) {
+  const keys = field === 'Type' ? ['Type'] : ['Limit(C)', 'Limit_Ref', '_limit_ok'];
+  if (!sgLinkPush(comp, keys)) return;
+  const fs = new Set(sgLinkFollowers(comp));
+  sgAllComps(sgProjectData).filter(x => fs.has(x.comp)).forEach(({ cat, idx, comp: c }) => {
+    const h = document.querySelector(`#sg-project-components-body .sg-drag-h[data-cat="${cat}"][data-idx="${idx}"]`), tr = h && h.closest('tr');
+    if (!tr) return;
+    const t = tr.children[1].querySelector('.sg-locked-val'), l = tr.querySelector('td.sg-limit-col .sg-locked-val'), x = tr.querySelector('.sg-lim-extra');
+    if (t) t.textContent = c.Type || '—';
+    if (l) l.textContent = c['Limit(C)'] ?? '—';
+    if (x) x.innerHTML = sgLimitExtraHtml(c, cat, idx);
+  });
+}
+/* TH/ME 頁的三個尺寸：key＝來源的 specKey。改了來源 → 引用者的 thermal_specs 一起寫，回傳寫到幾顆（呼叫端重繪） */
+function sgLinkPushSpec2(key) {
+  const src = viaCompSource(); if (!src) return 0;
+  const m = sgAllComps(src).find(x => sgSpecKey(x.comp.Component) === key);
+  if (!m) return 0;
+  let n = 0;
+  sgLinkFollowers(m.comp, src).forEach(c => { if (sgLinkCopySpec2(key, sgSpecKey(c.Component))) n++; });
+  return n;
+}
+function sgLinkCopySpec2(from, to) {
+  if (!from || !to || from === to) return false;
+  const a = thermalSpecs[from] || {}, b = thermalSpecs[to] || (thermalSpecs[to] = {}), size0 = b.heatSourceSize;
+  let ch = false;
+  SG_LINK_SPEC2.forEach(({ key: k }) => {
+    if (_sgRefNorm(a[k]) === _sgRefNorm(b[k])) return;
+    ch = true;
+    if (_sgRefNorm(a[k]) === '') delete b[k]; else b[k] = a[k];
+  });
+  if (b.heatSourceSize !== size0) applyHeatSourceSizeEffects(to);
+  if (!Object.keys(b).length) delete thermalSpecs[to];
+  return ch;
+}
+// TH/ME 頁正好載入同一個專案，尺寸才在記憶體裡（平常四頁同專案，一定成立）
+function sgLinkSpec2Ready() { return !!(sgProjectId && currentProjectId === sgProjectId); }
+/* 引用端與來源不同的欄位（5G-RRU 改了限溫、舊版前端改了尺寸…） */
+function sgLinkDiff(comp, master) {
+  const out = [];
+  SG_LINK_FIELDS.forEach(f => {
+    if (!f.label) return;
+    const a = sgRefValText(f.key, comp[f.key]), b = sgRefValText(f.key, master[f.key]);
+    if (a !== b) out.push({ label: f.label, mine: a, theirs: b });
+  });
+  if (sgLinkSpec2Ready() && sgSpecKey(comp.Component) !== sgSpecKey(master.Component)) {
+    const x = thermalSpecs[sgSpecKey(comp.Component)] || {}, y = thermalSpecs[sgSpecKey(master.Component)] || {};
+    SG_LINK_SPEC2.forEach(f => { const a = _sgRefNorm(x[f.key]), b = _sgRefNorm(y[f.key]); if (a !== b) out.push({ label: f.label, mine: a, theirs: b }); });
+  }
+  return out;
+}
+function _sgLinkDiffText(diff, name) {
+  return diff.map(d => `・${d.label}：${d.mine || '（空）'} → ${d.theirs || '（空）'}`).join('\n') + `\n\n（左＝目前，右＝「${name}」的值）`;
+}
+function sgLinkPull(cat, idx) {
+  if (isProtected) return;
+  const comp = _sgSpecComp(cat, idx), m = sgLinkMaster(comp);
+  if (!m) return;
+  const diff = sgLinkDiff(comp, m.comp), name = m.comp.Component || '(未命名)';
+  if (diff.length && !confirm(`「${comp.Component || '(未命名)'}」與共用規格的「${name}」有 ${diff.length} 個欄位不同：\n\n${_sgLinkDiffText(diff, name)}\n\n要改成跟「${name}」一樣嗎？\n（若這顆的值才對：請取消，改「${name}」那一列，或先解除共用）`)) return;
+  sgLinkApply(comp, m.comp);
+  sgLinkRender();
+}
+function sgLinkApply(comp, master) {
+  sgLinkCopy(master, comp, SG_LINK_FIELDS.map(f => f.key));
+  if (sgLinkSpec2Ready()) sgLinkCopySpec2(sgSpecKey(master.Component), sgSpecKey(comp.Component));
+}
+function sgLinkRender() {
+  const y = window.scrollY;
+  sgRenderProjectComponents();
+  clSyncFromTab1(true);
+  window.scrollTo(0, y);
+}
+function sgLinkBadgeHtml(comp, cat, i) {
+  const m = sgLinkMaster(comp);
+  if (!m) {
+    const n = sgLinkFollowers(comp).length;
+    return n ? `<div class="sg-ref-badge faded"><span title="規格書、熱阻、限溫、類型、元件大小／高度／E-PAD 在這一列改，共用的那 ${n} 顆會一起改">🔗 另有 ${n} 顆共用這份規格</span></div>` : '';
+  }
+  const name = m.comp.Component || '(未命名)', diff = sgLinkDiff(comp, m.comp);
+  return `<div class="sg-ref-badge linked"><span class="sg-ref-origin" title="${escapeAttr('同一顆料：規格書、熱阻、限溫、類型、元件大小／高度／E-PAD 都取自「' + name + '」，請到那一列修改；要分開維護按右邊的 🔗 解除')}">🔗 規格同「${escapeHtml(name)}」</span>` +
+    (diff.length ? `<button type="button" class="sg-ref-sync-btn" onclick="sgLinkPull('${cat}',${i})" title="${escapeAttr('與來源不同（可能在 5G-RRU 改過）：\n' + _sgLinkDiffText(diff, name))}">↻ 與來源不同 (${diff.length})</button>` : '') + `</div>`;
+}
+function sgLinkDetach(cat, idx) {
+  if (isProtected) return;
+  const comp = _sgSpecComp(cat, idx);
+  if (!comp) return;
+  delete comp._spec_link;
+  sgLinkClose(); sgLinkRender();
+  roToast('已解除共用：「' + (comp.Component || '') + '」保留目前的規格，之後可以各自修改');
+}
+/* 建立引用：comp → master（master 自己也在引用別顆 → 指到最上面那顆）。
+   來源沒填、這顆有填 → 補給來源；規格書 → 合併成一份清單（同檔名以來源為準）；兩邊都有填又不同 → 先列出來問。 */
+function sgLinkTo(cat, idx, cid) {
+  if (isProtected) return false;
+  const comp = _sgSpecComp(cat, idx), t = sgAllComps(sgProjectData).find(x => x.comp._cid === cid);
+  if (!comp || !t) return false;
+  const master = (sgLinkMaster(t.comp) || t).comp;
+  if (master === comp) { alert('「' + (t.comp.Component || '') + '」目前就是引用這一顆的規格。'); return false; }
+  const blank = v => _sgRefNorm(v) === '' || (Array.isArray(v) && !v.length);
+  const lift = {}, lift2 = {}, diff = [];
+  // 限溫與限溫對象、確認記號是一組：只有來源沒有限溫時才整組帶過去
+  const limKeys = ['Limit(C)', 'Limit_Ref', '_limit_ok'], liftLim = blank(master['Limit(C)']) && !blank(comp['Limit(C)']);
+  SG_LINK_FIELDS.forEach(f => {
+    if (f.key === 'SpecFile') return;
+    const a = comp[f.key], b = master[f.key];
+    if (limKeys.includes(f.key) ? liftLim : (blank(b) && !blank(a))) { if (!blank(a)) lift[f.key] = _sgClone(a); return; }
+    if (f.label && !blank(a) && sgRefValText(f.key, a) !== sgRefValText(f.key, b)) diff.push({ label: f.label, mine: sgRefValText(f.key, a), theirs: sgRefValText(f.key, b) });
+  });
+  const mList = sgSpecList(master), add = [];
+  sgSpecList(comp).forEach(x => {
+    if (mList.some(y => y.path === x.path)) return;
+    if (mList.some(y => sgSpecName(y).toLowerCase() === sgSpecName(x).toLowerCase())) diff.push({ label: '規格書', mine: sgSpecName(x) + '（這顆上傳的）', theirs: '同檔名，用來源那一份' });
+    else add.push(_sgClone(x));
+  });
+  const kc = sgSpecKey(comp.Component), km = sgSpecKey(master.Component);
+  if (sgLinkSpec2Ready() && kc !== km) {
+    const x = thermalSpecs[kc] || {}, y = thermalSpecs[km] || {};
+    SG_LINK_SPEC2.forEach(f => {
+      const a = _sgRefNorm(x[f.key]), b = _sgRefNorm(y[f.key]);
+      if (a && !b) lift2[f.key] = a; else if (a && a !== b) diff.push({ label: f.label, mine: a, theirs: b });
+    });
+  }
+  const name = master.Component || '(未命名)';
+  if (diff.length && !confirm(`「${comp.Component || '(未命名)'}」有 ${diff.length} 個欄位已經填了、而且和「${name}」不同，引用後會改成「${name}」的值：\n\n${_sgLinkDiffText(diff, name)}\n\n要繼續嗎？`)) return false;
+  Object.assign(master, lift);
+  if (lift.Rth) sgSyncRjc(master);
+  if (Object.keys(lift2).length) {
+    const sp = thermalSpecs[km] = Object.assign(thermalSpecs[km] || {}, lift2);
+    if (lift2.heatSourceSize && sp) applyHeatSourceSizeEffects(km);
+  }
+  const old = sgLinkFollowers(comp);          // 這顆原本是別人的來源 → 那幾顆改指到新的來源
+  comp._spec_link = master._cid;
+  old.forEach(c => { c._spec_link = master._cid; });
+  if (add.length) sgSpecStore(master, mList.concat(add));
+  sgLinkFollowers(master).forEach(c => sgLinkApply(c, master));
+  sgLinkClose(); sgLinkRender();
+  roToast('🔗 「' + (comp.Component || '') + '」的規格改為取自「' + name + '」，請記得按「儲存」');
+  return true;
+}
+/* 同一顆料再建一筆：規格共用；TIM／凸台、主散熱路徑、Via 先照抄當起始值（可各自改）；名稱、瓦數留給使用者填 */
+function sgLinkDuplicate(cat, idx) {
+  if (isProtected) return;
+  const comp = _sgSpecComp(cat, idx);
+  if (!comp) return;
+  if (!String(comp.Component || '').trim()) { alert('請先填這顆元件的名稱。'); return; }
+  const master = (sgLinkMaster(comp) || { comp }).comp;
+  const used = new Set(sgAllComps(sgProjectData).map(x => sgSpecKey(x.comp.Component)));
+  const base = String(comp.Component).replace(/\s*\(\d+\)$/, '');
+  let n = 2; while (used.has(sgSpecKey(`${base} (${n})`))) n++;
+  const src = sgCarrySrc(comp);
+  ['Power(W)', 'Power_RT(W)', 'Qty', 'note'].forEach(k => delete src[k]);
+  const nc = sgMakeComp(cat, Object.assign(src, { Component: `${base} (${n})`, _spec_link: master._cid }));
+  sgProjectData[SG_CAT_MAP[cat].field].splice(idx + 1, 0, nc);
+  if (sgLinkSpec2Ready()) {
+    const sp = _sgClone(thermalSpecs[sgSpecKey(comp.Component)]);
+    if (sp) { delete sp.note; const k = sgSpecKey(nc.Component); if (Object.keys(sp).length && !thermalSpecs[k]) thermalSpecs[k] = sp; }
+  }
+  sgLinkApply(nc, master);
+  sgLinkClose(); sgLinkRender();
+  const h = document.querySelector(`#sg-project-components-body .sg-drag-h[data-cat="${cat}"][data-idx="${idx + 1}"]`);
+  const inp = h && h.parentElement.querySelector('input.comp-name');
+  if (inp) { inp.focus(); inp.select(); }
+  roToast('已建立同一顆料的另一筆，規格共用；請改名稱並填瓦數');
+}
+// 存檔前：來源已經不在了的引用標記清掉（值保留）
+function sgLinkTidy(data) {
+  sgAllComps(data).forEach(({ comp }) => { if (comp._spec_link !== undefined && !sgLinkMaster(comp, data)) delete comp._spec_link; });
+}
+
+/* 🔗 視窗 */
+let _sgLink = null;   // { cat, idx, filter }
+function sgLinkOpen(cat, idx) {
+  if (!_sgSpecComp(cat, idx)) return;
+  _sgLink = { cat, idx, filter: '' };
+  const m = document.getElementById('sg-link-modal');
+  if (m) m.style.display = 'flex';
+  const f = document.getElementById('sg-link-filter'); if (f) f.value = '';
+  sgLinkRenderModal();
+}
+function sgLinkClose() { _sgLink = null; const m = document.getElementById('sg-link-modal'); if (m) m.style.display = 'none'; }
+function sgLinkFilter(v) { if (_sgLink) { _sgLink.filter = v; sgLinkRenderList(); } }
+function sgLinkRenderModal() {
+  const { cat, idx } = _sgLink, comp = _sgSpecComp(cat, idx), m = sgLinkMaster(comp), fs = sgLinkFollowers(comp);
+  document.getElementById('sg-link-who').textContent = '元件：' + (comp.Component || '(未命名)');
+  const now = document.getElementById('sg-link-now');
+  now.style.display = (m || fs.length) ? '' : 'none';
+  now.innerHTML = m
+    ? `目前規格取自「<b>${escapeHtml(m.comp.Component || '(未命名)')}</b>」。${isProtected ? '' : `<button type="button" class="lock-modal-btn" onclick="sgLinkDetach('${cat}',${idx})">解除共用</button>`}`
+    : (fs.length ? `目前有 ${fs.length} 顆共用這顆的規格：<b>${fs.map(c => escapeHtml(c.Component || '(未命名)')).join('、')}</b>` : '');
+  document.getElementById('sg-link-dup').style.display = isProtected ? 'none' : '';
+  document.getElementById('sg-link-lock').style.display = isProtected ? '' : 'none';
+  sgLinkRenderList();
+}
+function sgLinkRenderList() {
+  const { cat, idx, filter } = _sgLink, comp = _sgSpecComp(cat, idx), cur = sgLinkMaster(comp);
+  const toks = x => new Set(String(x.Component || '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 2));
+  const mine = toks(comp), f = filter.trim().toLowerCase();
+  const list = sgAllComps(sgProjectData)
+    .filter(x => x.comp !== comp && String(x.comp.Component || '').trim() && !sgLinkMaster(x.comp) && !(cur && cur.comp === x.comp))
+    .filter(x => !f || String(x.comp.Component).toLowerCase().includes(f))
+    .map(x => { let n = 0; toks(x.comp).forEach(t => { if (mine.has(t)) n += t.length; }); return Object.assign(x, { sim: n, sp: sgSpecList(x.comp).length }); })
+    .sort((a, b) => b.sim - a.sim || (b.sp > 0) - (a.sp > 0) || (b.cat === cat) - (a.cat === cat));   // 名稱像的、有規格書的排前面
+  document.getElementById('sg-link-list').innerHTML = list.length ? list.map(x => {
+    const c = x.comp, has = [x.sp ? '規格書 ' + x.sp + ' 份' : '', sgRefValText('Rth', c.Rth) ? '熱阻' : '', c['Limit(C)'] != null && c['Limit(C)'] !== '' ? '限溫 ' + c['Limit(C)'] + '°C' : ''].filter(Boolean).join('・');
+    return `<div class="sg-link-row"><span class="via-cat-tag ${SG_CAT_MAP[x.cat].css}">${x.cat}</span><b>${escapeHtml(c.Component)}</b>${x.sim ? '<span class="sg-link-sim">名稱相近</span>' : ''}
+      <small>${escapeHtml(has || '還沒填規格')}</small>${isProtected ? '' : `<button type="button" class="lock-modal-btn" data-cid="${escapeAttr(c._cid)}" onclick="sgLinkTo('${cat}',${idx},this.dataset.cid)">引用這顆</button>`}</div>`;
+  }).join('') : `<div class="sg-link-empty">${f ? '找不到符合的元件' : '這個專案沒有其他可以引用的元件'}</div>`;
 }
 
 /* 解除參照：解鎖瓦數使其可編輯；保留 _ref_origin_* 以淡灰「曾參照自 X」追溯。 */
@@ -14582,23 +15023,83 @@ document.addEventListener('paste', async function (e) {
 })();
 
 /* ---- Delete component from list ---- */
-/* 元件排序：在同分類陣列內把元件上/下移一格（dir = -1 上移 / +1 下移）。
+/* 元件排序：在同分類陣列內移動（拖曳 ⠿ 把手，或把手上按 ↑ ↓ 移一格）。
    順序的單一事實來源就是 rf_data/digital_data/pwr_data 的陣列順序，
-   Tab2(renderAllCategories)與 Tab3(vdOnProjectChange)都照此順序渲染，
-   故存檔後兩頁下次載入即同步。thermal_specs/validation_data 以元件名稱為 key，
+   Tab2(renderAllCategories)與 Tab3(vdOnProjectChange)都照此順序渲染：
+   TH/ME 頁切過去就同步（clSyncFromTab1），驗證頁存檔後下次載入即同步。thermal_specs/validation_data 以元件名稱為 key，
    不受索引影響，排序不會動到任何量測/規格資料。 */
-function sgMoveComp(cat, idx, dir) {
-  if (isProtected) return;                 // 未解鎖不可排序（按鈕已被禁用，這裡雙保險）
-  const fieldKey = SG_CAT_MAP[cat]?.field;
-  const arr = sgProjectData && sgProjectData[fieldKey];
-  if (!Array.isArray(arr)) return;
-  const to = idx + dir;
-  if (to < 0 || to >= arr.length) return;  // 已在頂/底，不動
-  const [moved] = arr.splice(idx, 1);
+function sgMoveComp(cat, idx, dir) { return sgMoveCompTo(cat, idx, idx + dir); }
+function sgMoveCompTo(cat, from, to) {
+  if (isProtected) return false;           // 未解鎖不可排序（把手已被禁用，這裡雙保險）
+  const arr = sgProjectData && sgProjectData[SG_CAT_MAP[cat]?.field];
+  if (!Array.isArray(arr) || from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return false;
+  const [moved] = arr.splice(from, 1);
   arr.splice(to, 0, moved);
   const y = window.scrollY;                // 重繪後還原捲動位置（UX 慣例）
   sgRenderProjectComponents();
   window.scrollTo(0, y);
+  const h = document.querySelector(`#sg-project-components-body .sg-drag-h[data-cat="${cat}"][data-idx="${to}"]`);
+  if (h) { h.focus({ preventScroll: true }); h.closest('tr').classList.add('sg-just-moved'); }   // 剛移動的那一列閃一下，看得到放到哪裡
+  return true;
+}
+/* 按住 ⠿ 上下拖曳（同一個分類內）：拖曳中只畫一條插入線，放開才真的換順序；靠近畫面上下緣自動捲動，Esc 取消。
+   pointer 事件＝滑鼠、觸控、觸控筆同一套。 */
+let _sgDrag = null;
+function sgDragStart(ev, cat, idx) {
+  if (isProtected || _sgDrag || (ev.button !== undefined && ev.button !== 0)) return;
+  const h = ev.currentTarget, tr = h.closest('tr'), tbody = tr && tr.parentElement;
+  if (!tbody) return;
+  ev.preventDefault();
+  h.focus({ preventScroll: true });
+  const line = document.createElement('div'); line.className = 'sg-drag-line';
+  const tag = document.createElement('div'); tag.className = 'sg-drag-tag';
+  tag.textContent = (tr.querySelector('input.comp-name') || {}).value || '(未命名)';
+  document.body.append(line, tag);
+  tr.classList.add('sg-dragging');
+  document.body.classList.add('sg-drag-on');
+  const rows = [...tbody.children], TOP = 64, EDGE = 56;   // TOP＝頂端固定工具列
+  const d = _sgDrag = { x: ev.clientX, y: ev.clientY, slot: idx, moved: false, raf: 0 };
+  const place = () => {
+    // slot＝插在第幾列前面（0…列數）
+    let slot = rows.length;
+    for (let k = 0; k < rows.length; k++) { const r = rows[k].getBoundingClientRect(); if (d.y < r.top + r.height / 2) { slot = k; break; } }
+    d.slot = slot;
+    const box = tbody.getBoundingClientRect(), wrap = tbody.closest('.sg-comp-category').getBoundingClientRect();
+    const ly = slot < rows.length ? rows[slot].getBoundingClientRect().top : rows[rows.length - 1].getBoundingClientRect().bottom;
+    const stay = slot === idx || slot === idx + 1;   // 放開也是原位 → 不畫線
+    Object.assign(line.style, { display: d.moved && !stay && ly >= TOP - 6 ? 'block' : 'none', top: (ly - 1) + 'px',
+      left: Math.max(box.left, wrap.left) + 'px', width: (Math.min(box.right, wrap.right) - Math.max(box.left, wrap.left)) + 'px' });
+    Object.assign(tag.style, { display: d.moved ? 'block' : 'none', left: Math.min(d.x + 14, window.innerWidth - tag.offsetWidth - 8) + 'px',
+      top: Math.min(d.y + 8, window.innerHeight - 34) + 'px' });
+  };
+  const tick = () => {
+    const up = TOP + EDGE - d.y, dn = d.y - (window.innerHeight - EDGE);
+    // 要往那個方向拖才捲：從畫面最下面那一列開始往上拖，不可以先往下捲
+    const v = up > 0 && d.y < ev.clientY ? -Math.min(18, 3 + up / 4) : (dn > 0 && d.y > ev.clientY ? Math.min(18, 3 + dn / 4) : 0);
+    if (v && d.moved) { window.scrollBy(0, v); place(); }
+    d.raf = requestAnimationFrame(tick);
+  };
+  const move = e => { d.x = e.clientX; d.y = e.clientY; if (Math.abs(e.clientY - ev.clientY) > 3) d.moved = true; place(); };
+  const end = commit => {
+    cancelAnimationFrame(d.raf);
+    document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', up, true);
+    document.removeEventListener('pointercancel', cancel, true); window.removeEventListener('blur', cancel);
+    document.removeEventListener('keydown', key, true);
+    line.remove(); tag.remove(); tr.classList.remove('sg-dragging'); document.body.classList.remove('sg-drag-on');
+    _sgDrag = null;
+    if (commit && d.moved && tr.isConnected) sgMoveCompTo(cat, idx, d.slot > idx ? d.slot - 1 : d.slot);
+  };
+  const up = () => end(true), cancel = () => end(false);
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } };
+  document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', cancel, true); window.addEventListener('blur', cancel);
+  document.addEventListener('keydown', key, true);
+  d.raf = requestAnimationFrame(tick);
+}
+function sgDragKey(e, cat, idx) {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  if (!_sgDrag) sgMoveComp(cat, idx, e.key === 'ArrowUp' ? -1 : 1);
 }
 
 function sgDeleteComp(cat, idx) {
@@ -14617,7 +15118,9 @@ function sgDeleteComp(cat, idx) {
     p.annotations.forEach(a => { if (a.componentRef === name) affectedCount++; });
   });
 
-  const extra = affectedCount > 0 ? `\n（同時清除 ${affectedCount} 個元件位置標註）` : '';
+  const heirs = sgLinkFollowers(comp);
+  const extra = (affectedCount > 0 ? `\n（同時清除 ${affectedCount} 個元件位置標註）` : '') +
+    (heirs.length ? `\n（另有 ${heirs.length} 顆元件共用它的規格：規格會保留，改由「${heirs[0].Component || '(未命名)'}」當來源）` : '');
   if (!confirm(`確定要刪除元件「${name}」嗎？${extra}`)) return;
 
   // Remove annotations referencing this component
@@ -14627,6 +15130,7 @@ function sgDeleteComp(cat, idx) {
     });
   }
 
+  heirs.forEach((h, n) => { if (n === 0) delete h._spec_link; else h._spec_link = heirs[0]._cid; });
   sgProjectData[fieldKey].splice(idx, 1);
   sgRenderProjectComponents();
 }
@@ -14698,6 +15202,7 @@ async function saveAllTabs() {
   try {
     // Tab1 的貼圖需先上傳到 SP(讓 JSON 保持精簡)
     if (hasSg) await tcpNormalizeSPImages();
+    if (hasSg) sgLinkTidy(sgProjectData);
     // 熱阻的 θJC 同步到 R_jc(5G-RRU 讀這個欄位算 Tj);直接新增/快選/舊資料統一在這裡對齊
     if (hasSg) sgSyncRjcAll(sgProjectData);
 
@@ -14933,6 +15438,7 @@ async function saveAllTabs() {
       snapAllClean();   // 已持久化 → 重設乾淨基準
       const nDrop = [sgWritten, clWritten].reduce((t, w) => t + ((w && refDropped.get(w)) || 0), 0);
       const note = [sgMerge, clMerge].map(m => (m ? CompMerge.summaryText(m) : ''))
+        .concat(hasCl && epadMissList().length ? ['還有 ' + epadMissList().length + ' 顆元件的 E-PAD 沒填（TH/ME 頁紅框）'] : [])
         .concat(nDrop ? ['清掉 ' + nDrop + ' 顆元件的失效參照（來源專案已刪除或已找不到同名元件）'] : [])
         .filter(Boolean).join('；');
       setStatus('全部儲存成功！' + (note ? '（' + note + '）' : ''), 'saved', note ? 6000 : 3000);
@@ -16636,7 +17142,11 @@ function viaFormHtml(row) {
       ${seg('shape', [['rect', '方形'], ['circle', '圓形']], d.shape)}</div>`;
   if (d.shape === 'rect') {
     h += `<div class="via-row"><label>E-PAD L×W</label>`;
-    if (r.padSrc === 'rru') {
+    const lm = sgLinkMaster(row.comp, viaCompSource());
+    if (lm) {
+      h += `<div class="via-ctl lock-cell"><span class="via-locked${d.L > 0 ? '' : ' epad-miss'}">${d.L > 0 ? viaFmt(d.L, 3) + ' × ' + viaFmt(d.W, 3) + ' mm' : '必填'}</span><span class="via-src">同料號「${escapeHtml(lm.comp.Component || '')}」</span></div>
+        <div class="via-hint${d.L > 0 ? '' : ' amb'}">規格與「${escapeHtml(lm.comp.Component || '')}」共用，E-PAD 請到 TH/ME 頁那一列${d.L > 0 ? '修改' : '填寫'}</div>`;
+    } else if (r.padSrc === 'rru') {
       h += `<div class="via-ctl lock-cell"><span class="via-locked">${viaFmt(d.L, 3)} × ${viaFmt(d.W, 3)} mm</span>
           <span class="via-src">5G-RRU E-Pad 長寬</span>
           <button type="button" class="via-unlock" data-fid="epad-unlock" onclick="viaUnlock('epad')" title="解鎖：改在 TH/ME 頁的 E-PAD 欄自己填（先帶入目前的值）">✂</button></div>
@@ -16958,6 +17468,7 @@ function viaOnEpad(el) {
   if (raw) { if (!thermalSpecs[viaSel]) thermalSpecs[viaSel] = {}; thermalSpecs[viaSel].epadSize = raw; }
   else if (thermalSpecs[viaSel]) { delete thermalSpecs[viaSel].epadSize; viaCleanup(viaSel); }
   el.classList.toggle('invalid', !!raw && !sgParseLW(raw));
+  sgLinkPushSpec2(viaSel);   // 同料號共用規格
   viaMsg = null;
   viaRender({ keepForm: true });
 }
@@ -16977,6 +17488,7 @@ function viaUnlock(k) {
   if (k === 'epad') {
     if (!thermalSpecs[viaSel]) thermalSpecs[viaSel] = {};
     thermalSpecs[viaSel].epadSize = viaFmt(r.d.L, 4) + '×' + viaFmt(r.d.W, 4);
+    sgLinkPushSpec2(viaSel);
     if (currentProjectData) renderAllCategories();
     viaRender();
     viaFocus('epad');

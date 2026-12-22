@@ -1,9 +1,9 @@
 /*
- * 參照也帶 TH/ME 頁的「元件大小／元件高度」 —— headless 驗證
+ * 參照也帶 TH/ME 頁的全部內容（含 Thermal Via 設計）—— headless 驗證
  * ---------------------------------------------------------------------------
  * 需求：Tab1 從資料庫快選（參照別的專案的元件）時，若來源專案在 TH/ME 頁填過
- *       「元件大小(mm)」與「元件高度(max)(mm)」，就一起抄過來；之後來源有更新也要
- *       出現在「↻ 來源有更新」清單裡逐欄套用。
+ *       任何內容（尺寸、E-PAD、TIM／凸台、主散熱路徑、備註）或做過 Thermal Via 設計，就一起抄過來；
+ *       尺寸之後來源有更新也要出現在「↻ 來源有更新」清單裡逐欄套用。
  *
  * ⚠ 難點：這兩個值存在 `thermal_specs[specKey]`（Tab2 的資料），不在元件物件上，
  *   而 Tab1/Tab2 各有獨立的專案選單：
@@ -12,8 +12,9 @@
  *         由 saveAllTabs 讀回該專案現有的 thermal_specs、只填空格後一起寫回。
  *
  * 驗證情境：
- *   [A] 快選快取：來源專案的那兩個值掛到 comps[].spec2；沒填的元件不產生空物件；
- *       凸台／TIM 等「各專案自己的散熱設計」不會被一起帶走。
+ *   [A] 快選快取：來源專案的整筆內容掛到 comps[].spec2；沒填的元件不產生空物件；
+ *       Thermal Via 不帶 pcbT（來源專案的板厚）、skip（要不要納入評估由本專案決定）。
+ *   [A2] 散熱設計整組帶入：本專案該組填過任何一格 → 整組不動；凸台照抄、不重算。
  *   [B] 兩頁同專案：快選 → thermalSpecs 立刻有值，TH/ME 頁的輸入框顯示得出來。
  *   [C] 兩頁不同專案：不可污染 Tab2 的 thermalSpecs → 進暫存；saveAllTabs 把它併進
  *       「Tab1 那個專案」的 thermal_specs（保留該專案既有內容），Tab2 的專案不受影響。
@@ -89,11 +90,29 @@ function ok(name, cond, extra) {
   });
   ok('有填的元件帶出兩個值', a['Final PA'] && a['Final PA'].heatSourceSize === '20×15'
      && a['Final PA'].heatSourceHeight === '4.2', a);
-  ok('凸台／TIM／IC 距離 HSK 不會被一起帶走（那些是各專案的散熱設計）',
-     a['Final PA'] && Object.keys(a['Final PA']).join(',') === 'heatSourceSize,heatSourceHeight', a);
+  ok('凸台／TIM／IC 距離 HSK 一起帶走',
+     a['Final PA'] && a['Final PA'].timType === 'Pad' && a['Final PA'].bossSize === '22×17' && a['Final PA'].icToHSK === '1.7', a);
   ok('只填一個就只帶一個（不補空字串）',
      a['LNA'] && Object.keys(a['LNA']).join(',') === 'heatSourceHeight', a);
   ok('來源沒填 → spec2 為 null（不產生空物件）', a['Driver'] === null, a);
+
+  const a2 = await page.evaluate(() => {
+    const src = { heatSourceSize: '10×10', epadSize: '4.6×4.6', timType: 'Pad', timModel: 'M1', bossSizeType: '自訂', bossSize: '15×15', timSize: '14×14',
+      heatDirection: 'Thermal Via', note: '註', padUnlock: {}, bossSurface: '',
+      via: { qty: 9, diaMil: 10, pitchMil: 40, fill: 'epoxy', pattern: 'staggered', pcbT: 2.4, skip: true, skipNote: 'x' } };
+    const picked = sgPickSpec2({ 'U1': src }, 'U1');
+    picked.via.qty = 99; const deep = src.via.qty === 9; picked.via.qty = 9;
+    const empty = {}, k1 = sgMergeSpec2(empty, picked);
+    const mine = { timType: 'Putty', via: { fill: 'air' } }, k2 = sgMergeSpec2(mine, picked);
+    return { picked, deep, empty, k1, mine, k2, onlySkip: sgPickSpec2({ U2: { via: { skip: true, pcbT: 2 } } }, 'U2') };
+  });
+  ok('[A2] Thermal Via 設計帶走，但不帶來源專案的板厚與「暫不納入」；空值不帶；深拷貝',
+     a2.picked.via.fill === 'epoxy' && a2.picked.via.qty === 9 && !('pcbT' in a2.picked.via) && !('skip' in a2.picked.via) && !('skipNote' in a2.picked.via)
+     && !('bossSurface' in a2.picked) && !('padUnlock' in a2.picked) && a2.deep && a2.onlySkip === null, a2);
+  ok('[A2] 空的元件 → 全部帶入（尺寸、E-PAD、TIM／凸台、主散熱路徑、via、備註）',
+     a2.empty.epadSize === '4.6×4.6' && a2.empty.bossSize === '15×15' && a2.empty.heatDirection === 'Thermal Via' && a2.empty.note === '註' && a2.k1.length === 6, a2);
+  ok('[A2] 本專案已有 TIM、via → 那兩組整組不動（不混用兩個專案的值），其他照樣補',
+     a2.mine.timType === 'Putty' && !a2.mine.timModel && !a2.mine.bossSize && a2.mine.via.fill === 'air' && !a2.mine.via.qty && a2.mine.heatDirection === 'Thermal Via' && a2.mine.epadSize === '4.6×4.6', a2);
 
   // 共用：把本專案 B 準備好（兩頁都載入 B）
   const setupSame = () => page.evaluate(() => {
@@ -112,20 +131,20 @@ function ok(name, cond, extra) {
   const b = await page.evaluate(() => {
     sgPickerAdd('RF', 'A', 'Final PA');
     const spec = thermalSpecs['Final_PA'];
-    // 模擬存檔後 TH/ME 頁重新載入該專案（元件出現在 Tab2 的清單裡）
-    currentProjectData.rf_data = JSON.parse(JSON.stringify(sgProjectData.rf_data));
-    renderAllCategories();
+    switchTab('complist');          // 還沒存檔，切過去就要看得到這顆元件與它的內容
     const row = document.querySelector('#comp-container table.comp-table tbody tr');
     const cells = row ? [...row.querySelectorAll('input.cell-input')] : [];
     const val = f => { const el = row.querySelector(`input[data-field="${f}"]`); return el ? el.value : null; };
     return { spec, pending: JSON.parse(JSON.stringify(sgPendingSpec2)),
              comp: sgProjectData.rf_data[0].Component,
+             shared: currentProjectData.rf_data[0] === sgProjectData.rf_data[0],
              uiSize: val('heatSourceSize'), uiHeight: val('heatSourceHeight'),
              hasCells: cells.length > 0 };
   });
   ok('thermalSpecs 立刻有這兩個值', b.spec && b.spec.heatSourceSize === '20×15' && b.spec.heatSourceHeight === '4.2', b);
   ok('不進暫存（不必等存檔）', Object.keys(b.pending).length === 0, b.pending);
-  ok('TH/ME 頁的輸入框顯示得出來', b.uiSize === '20×15' && b.uiHeight === '4.2', b);
+  ok('不必存檔，切到 TH/ME 頁就顯示得出來（換的是複本）', b.uiSize === '20×15' && b.uiHeight === '4.2' && b.shared === false, b);
+  ok('TIM／凸台照抄來源（功率 52W 不觸發重算）', b.spec.timType === 'Pad' && b.spec.bossSize === '22×17' && b.spec.icToHSK === '1.7', b.spec);
 
   console.log('\n[D] 只填空格：本專案已填過的不覆蓋');
   await setupSame();
@@ -220,7 +239,9 @@ function ok(name, cond, extra) {
   });
   ok('兩欄都列進差異並標明是 TH/ME 頁的欄位',
      f1.labels.includes('元件大小(mm)（TH/ME 頁）') && f1.labels.includes('元件高度(max)(mm)（TH/ME 頁）'), f1.labels);
-  ok('來源值顯示正確、徽章出得來', f1.spec2.join(',') === '20×15,4.2' && f1.badge, f1);
+  ok('來源值顯示正確、徽章出得來', f1.spec2.slice(0, 2).join(',') === '20×15,4.2' && f1.badge, f1);
+
+  ok('本專案的 TIM／凸台整組還空著 → 也列出來讓使用者補上', f1.spec2.length === 3 && /Pad/.test(f1.spec2[2]) && /22×17/.test(f1.spec2[2]), f1);
 
   const f2 = await page.evaluate(() => {
     // 這一列是 Putty＋自動帶入 → 套用元件大小要觸發原本的連動（凸台同步元件大小）
