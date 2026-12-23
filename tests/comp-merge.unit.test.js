@@ -354,6 +354,15 @@ const BASE = {
     ok('其他錯誤照樣往外丟（呼叫端顯示儲存失敗）', threw === '網路斷線');
   }
 
+  console.log('\n[P] 衝突視窗要顯示的字：元件欄位、整個專案的單一值（名稱、參數）');
+  {
+    const mine = C(BASE), theirs = C(BASE); mine.project_name = '我改的名稱'; theirs.project_name = '對方改的名稱';
+    const c = CM.mergeProject(BASE, mine, theirs, { resolutions: {}, scalars: ['project_name'] }).unresolved.find(x => x.kind === 'scalar');
+    ok('專案名稱兩邊都改 → 兩個選項寫得出各自的名稱（原本都顯示「（空）」，沒辦法選）',
+       c && CM.cellText(c, 'mine') === '我改的名稱' && CM.cellText(c, 'theirs') === '對方改的名稱', c && [CM.cellText(c, 'mine'), CM.cellText(c, 'theirs')]);
+    ok('沒有值的那一邊照樣是「空」', CM.cellText({ kind: 'scalar', fields: ['T_amb'], mine: 45, theirs: undefined }, 'theirs') === null);
+  }
+
   console.log('\n通過 ' + pass + ' 項，失敗 ' + fail + ' 項');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

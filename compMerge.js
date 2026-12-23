@@ -487,10 +487,16 @@
     }
     return fmtValue(o[u[0]], u[0]);
   }
+  /* 專案層級的單一欄位（kind 'scalar'，例：專案名稱）存的是值本身、不是 { 欄位: 值 } → 包起來 fmtUnit 才讀得到
+     （原本兩邊都顯示「（空）」，使用者沒辦法選） */
+  function unitVal(c, side) {
+    if (c.kind !== 'scalar') return c[side];
+    var o = {}; o[c.fields[0]] = c[side]; return o;
+  }
   function cellText(c, side) {
     if (c.kind === 'theirsDeleted') return side === 'mine' ? '保留這顆元件（你改過它）' : '刪除（資料庫裡已被刪除）';
     if (c.kind === 'mineDeleted') return side === 'mine' ? '刪除（你已刪除這顆）' : '保留這顆元件（對方改過它）';
-    var s = fmtUnit(c.fields, side === 'mine' ? c.mine : c.theirs);
+    var s = fmtUnit(c.fields, unitVal(c, side));
     return s === null ? null : s;
   }
 
@@ -546,7 +552,7 @@
       var mineLabel = o.mineLabel || '用我的（目前畫面）';
       var theirsLabel = o.theirsLabel || '用資料庫的（對方剛存的）';
       var rows = conflicts.map(function (c, i) {
-        var was = (c.kind === 'field' || c.kind === 'scalar') ? fmtUnit(c.fields, c.base) : null;
+        var was = (c.kind === 'field' || c.kind === 'scalar') ? fmtUnit(c.fields, unitVal(c, 'base')) : null;
         var opt = function (side, label) {
           var t = cellText(c, side);
           return '<label class="cm-opt" data-i="' + i + '" data-side="' + side + '">' +
@@ -645,7 +651,7 @@
     matchLists: matchLists, mergeProject: mergeProject, projectDigest: projectDigest, sameDoc: sameDoc,
     MergePending: MergePending, saveWithMerge: saveWithMerge,
     showConflictDialog: showConflictDialog, toast: toast, summaryText: summaryText,
-    fmtUnit: fmtUnit,
+    fmtUnit: fmtUnit, cellText: cellText,
     limitRef: limitRef, limitSuspect: limitSuspect, refOrigin: refOrigin, refTidy: refTidy, REF_KEYS: REF_KEYS,
     LIMIT_REF_TC_TYPES: LIMIT_REF_TC_TYPES, LIMIT_REF_TJ_TYPES: LIMIT_REF_TJ_TYPES, LIMIT_SUSPECTS: LIMIT_SUSPECTS,
   };

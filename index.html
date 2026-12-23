@@ -5346,7 +5346,14 @@
     border-radius: var(--r) !important; color: var(--st-warn-fg) !important; padding: 8px 12px !important; margin-bottom: 10px !important;
     font-size: .8rem !important; box-shadow: none !important;
   }
-  .sg-lim-sus-banner ul { margin: 4px 0 0 !important; }
+  .sg-lim-sus-banner ul { margin: 4px 0 0 !important; padding: 0 !important; list-style: none; }
+  .sg-lim-sus-banner button, .sg-lim-sus button {
+    padding: 1px 9px; border: 1px solid var(--st-warn-bd); border-radius: 999px; background: #fff;
+    color: var(--st-warn-fg); font-family: inherit; font-weight: 700; line-height: 1.5; cursor: pointer;
+  }
+  .sg-lim-sus button { padding: 0 6px; }
+  .sg-lim-sus-banner button:hover:not(:disabled), .sg-lim-sus button:hover:not(:disabled) { background: var(--st-warn-bd); }
+  .sg-lim-sus-banner button:disabled, .sg-lim-sus button:disabled { opacity: .5; cursor: not-allowed; }
 
   /* 分類區塊：白色卡片；標題列白底＋左側分類色條（不再整條塗滿紅／藍／橘） */
   .sg-comp-category, .comp-category, .vd-category {
@@ -5414,6 +5421,9 @@
   .sg-comp-list-table td.sg-limit-col { white-space: nowrap; }
   .sg-comp-list-table td.sg-limit-col > input.sg-cell-input { width: 58px !important; display: inline-block; vertical-align: middle; }
   .sg-comp-list-table td.sg-limit-col .sg-lim-extra { display: inline-flex !important; flex-wrap: wrap; align-items: center; gap: 2px 4px; vertical-align: middle; margin: 0 0 0 3px !important; max-width: 112px; }
+  /* 有「疑似範例值」提醒 → 提醒自己佔一行、橫跨限溫＋下拉的寬度（原本擠在下拉底下，1366 寬時「確認」鈕被切掉） */
+  .sg-comp-list-table td.sg-limit-col .sg-lim-extra:has(.sg-lim-sus) { display: contents !important; }
+  .sg-comp-list-table td.sg-limit-col .sg-lim-extra:has(.sg-lim-sus) .sg-lim-ref { display: inline-block; vertical-align: middle; margin: 0 0 0 3px; }
   .sg-comp-list-table .sg-lim-ref select { height: 24px !important; font-size: .72rem !important; padding: 0 3px !important; color: var(--gm-text-2) !important; }
   .sg-comp-list-table .sg-lim-ref select:disabled { color: var(--gm-text-3) !important; -webkit-text-fill-color: var(--gm-text-3); }
   /* TH Via：下拉＋數字並排 */
@@ -5773,6 +5783,8 @@
   .sg-power-grid { padding: 10px 14px !important; }
   .sg-power-grid .sg-power-chip { height: 30px !important; border-radius: 999px !important; padding: 0 14px !important; font-size: .82rem !important; }
   .sg-power-chip.total, .sg-power-chip.rt-total { background: var(--heat) !important; color: #fff !important; border: none !important; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  /* Pd 加總有元件沒填：琥珀虛線（不是錯誤，紅色保留給錯誤） */
+  .sg-power-chip.is-miss, .sg-power-chip.total.is-miss, .sg-power-chip.rt-total.is-miss { border: 1px dashed var(--st-warn-bd) !important; background: var(--st-warn-bg) !important; color: var(--st-warn-fg) !important; text-shadow: none !important; }
   .sg-power-grid .sg-param-chip, .sg-band-cell { border-radius: 999px !important; }
   .btn-export, .sg-picker-trigger, .tcp-placement-btn, .tcp-view-btn, .sg-comp-add-btn { border-radius: 999px !important; }
   .sg-rth-btn { border-radius: 999px !important; }
@@ -6853,10 +6865,6 @@
 <!-- MSAL.js for Azure AD authentication (SharePoint mode) -->
 <script src="https://alcdn.msauth.net/browser/2.38.2/js/msal-browser.min.js"></script>
 
-<!-- Firebase SDK (v9 compat mode) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-
 <!-- Database layer: config → local → sharepoint → lists → adapter -->
 <script src="config.js?v=__APP_VERSION__"></script>
 <script src="fileDb.js?v=__APP_VERSION__"></script>
@@ -6876,23 +6884,6 @@
 
 
 <script>
-/* ============================
-   Firebase Configuration
-   共用 g-quick-volume-evaluation 專案
-   ============================ */
-const firebaseConfig = {
-  apiKey: "AIzaSyCXRb5WNCl7otxPwjMCVsutvT0VHQEseUU",
-  authDomain: "g-quick-volume-evaluation.firebaseapp.com",
-  projectId: "g-quick-volume-evaluation",
-  storageBucket: "g-quick-volume-evaluation.firebasestorage.app",
-  messagingSenderId: "325375750956",
-  appId: "1:325375750956:web:cfae2ed9cc05501a0bb289",
-  measurementId: "G-HJBCDHTZPZ"
-};
-
-let db = null;
-let firebaseReady = false;
-
 /* 目前載入的專案資料 */
 let currentProjectId = null;
 let currentProjectData = null;    // 原始 project document
@@ -7743,7 +7734,8 @@ async function _maintainLock() {
     return;
   }
   // (3) 剩不到半個 TTL → 續約（再次 acquireLock 會延長自己的 expiresAt；被接手時丟 LockError）
-  if (new Date(lk.expiresAt).getTime() - Date.now() < TTL_MS / 2) {
+  // 看的是本工具自己那一份（lock.holds）：整把鎖的到期時間可能是同一個人在 5G-RRU 的
+  if (new Date(lk.holds ? (lk.holds['AI-Thermal'] || 0) : lk.expiresAt).getTime() - Date.now() < TTL_MS / 2) {
     try { await dbAdapter.acquireLock(); }
     catch (e) {
       if (e instanceof LockError) await _onLockLost('⚠️ 編輯鎖續約失敗（已被他人接手），已退出編輯狀態。');
@@ -9287,7 +9279,7 @@ async function sgLoadProjects(opts) {
     if (projectList.length === 0) {
       sgShowStatus('資料庫中尚無專案，請新增專案。', '');
     } else {
-      sgShowStatus('成功載入 ' + projectList.length + ' 個專案，資料已從磁碟重新讀取。', 'success');
+      sgShowStatus('已重新讀取，共 ' + projectList.length + ' 個專案。', 'success');
     }
 
   } catch (e) {
@@ -9596,16 +9588,12 @@ function sgRenderProjectComponents() {
 
   let totalCount = 0;
   let html = '';
-  const catPower = {};
-  const catPowerRT = {};
   const selTemp = sgProjectData.param_temp || '55';
   const tempLabel = selTemp === 'custom' ? (sgProjectData.param_temp_custom || '??') : selTemp;
 
   for (const [catKey, catInfo] of Object.entries(SG_CAT_MAP)) {
     const items = sgProjectData[catInfo.field] || [];
     totalCount += items.length;
-    catPower[catKey] = items.reduce((sum, c) => sum + (parseFloat(c['Power(W)']) || 0) * (parseInt(c.Qty) || 1), 0);
-    catPowerRT[catKey] = items.reduce((sum, c) => sum + (parseFloat(c['Power_RT(W)']) || 0) * (parseInt(c.Qty) || 1), 0);
 
     html += `<div class="sg-comp-category">
       <div class="sg-comp-category-header ${catInfo.css}">
@@ -9779,10 +9767,6 @@ function sgRenderProjectComponents() {
   if (summaryContainer) {
     summaryContainer.style.display = 'block';
     try {
-    const fmt = v => Number.isInteger(v) ? v : v.toFixed(2);
-    const totalPwr = (catPower.RF || 0) + (catPower.Digital || 0) + (catPower.PWR || 0);
-    const totalPwrRT = (catPowerRT.RF || 0) + (catPowerRT.Digital || 0) + (catPowerRT.PWR || 0);
-
     const pTemp = sgProjectData.param_temp || '55';
     const pTempCustom = sgProjectData.param_temp_custom || '';
     const pBackoff = sgProjectData.param_backoff ?? '';
@@ -9808,10 +9792,7 @@ function sgRenderProjectComponents() {
         `<option value="TDD 75%"${pDuplex === 'TDD 75%' ? ' selected' : ''}>TDD 75%</option>` +
         `<option value="FDD 100%"${pDuplex === 'FDD 100%' ? ' selected' : ''}>FDD 100%</option>` +
       `</select></div>`) +
-      `<div class="sg-power-chip rf">RF : ${fmt(catPower.RF || 0)} W</div>` +
-      `<div class="sg-power-chip digital">Digital : ${fmt(catPower.Digital || 0)} W</div>` +
-      `<div class="sg-power-chip pwr">PWR : ${fmt(catPower.PWR || 0)} W</div>` +
-      `<div class="sg-power-chip total">Total : ${fmt(totalPwr)} W</div>`;
+      sgPdChipsHtml(false);
 
     if (rtRow) rtRow.innerHTML =
       `<div class="sg-param-chip">環溫(°C) <select disabled><option>25°C</option></select></div>` +
@@ -9821,10 +9802,7 @@ function sgRenderProjectComponents() {
         `<option value="TDD 75%"${pDuplexRT === 'TDD 75%' ? ' selected' : ''}>TDD 75%</option>` +
         `<option value="FDD 100%"${pDuplexRT === 'FDD 100%' ? ' selected' : ''}>FDD 100%</option>` +
       `</select></div>`) +
-      `<div class="sg-power-chip rt-rf">RF : ${fmt(catPowerRT.RF || 0)} W</div>` +
-      `<div class="sg-power-chip rt-digital">Digital : ${fmt(catPowerRT.Digital || 0)} W</div>` +
-      `<div class="sg-power-chip rt-pwr">PWR : ${fmt(catPowerRT.PWR || 0)} W</div>` +
-      `<div class="sg-power-chip rt-total">Total : ${fmt(totalPwrRT)} W</div>`;
+      sgPdChipsHtml(true);
 
     const boInput = document.getElementById('sg-param-backoff');
     if (boInput) boInput.addEventListener('change', sgOnParamChange);
@@ -9896,6 +9874,46 @@ function sgOnTempSensorChange(sel) {
 }
 
 /* ---- Inline edit handler ---- */
+/* 高溫／常溫條件右邊的 Pd 加總（RF／Digital／PWR／Total）。
+   沒填的元件不可默默當 0 W 加進去：整類沒填 → 寫「未填」，部分沒填 → 寫缺幾顆，Total 標 ＊（琥珀虛線＋tooltip）。 */
+function sgPdSum(catKey, field) {
+  const r = { w: 0, n: 0, miss: 0 };
+  ((sgProjectData && sgProjectData[SG_CAT_MAP[catKey].field]) || []).forEach(c => {
+    const p = parseFloat(c[field]), q = parseInt(c.Qty, 10);
+    if (q === 0) return;                       // 明確填 0 顆＝不裝
+    r.n++;
+    if (Number.isFinite(p)) r.w += p * (Number.isFinite(q) ? q : 1); else r.miss++;
+  });
+  return r;
+}
+function sgPdChipsHtml(rt) {
+  const field = rt ? 'Power_RT(W)' : 'Power(W)', pre = rt ? 'rt-' : '';
+  const sel = sgProjectData.param_temp || '55';
+  const at = 'Pd@' + (rt ? '25' : sel === 'custom' ? (sgProjectData.param_temp_custom || '??') : sel) + '°C';
+  const fmt = v => Number.isInteger(+v.toFixed(2)) ? String(+v.toFixed(2)) : v.toFixed(2);
+  const tot = { w: 0, n: 0, miss: 0 };
+  const chip = (cls, label, r, isTot) => {
+    const none = r.n > 0 && r.miss === r.n;
+    const txt = none ? '未填' : fmt(r.w) + ' W' + (r.miss ? (isTot ? ' ＊' : ' 缺' + r.miss) : '');
+    const tip = r.miss ? ` title="${escapeAttr((isTot ? '' : label + ' ') + '有 ' + r.miss + ' 列元件沒填 ' + at + '，沒有算進' + (isTot ? '總和' : '這個數字'))}"` : '';
+    return `<div class="sg-power-chip ${pre}${cls}${r.miss ? ' is-miss' : ''}"${tip}>${label} : ${txt}</div>`;
+  };
+  return Object.keys(SG_CAT_MAP).map(k => {
+    const r = sgPdSum(k, field);
+    tot.w += r.w; tot.n += r.n; tot.miss += r.miss;
+    return chip(k.toLowerCase(), k, r);
+  }).join('') + chip('total', 'Total', tot, true);
+}
+/* 改瓦數／數量 → 只換加總那四格（不整頁重繪，游標不跳）。原本要重新載入或新增元件才會更新 */
+function sgRefreshPdTotals() {
+  [['sg-power-row-hot', false], ['sg-power-row-rt', true]].forEach(([id, rt]) => {
+    const row = document.getElementById(id);
+    if (!row || !sgProjectData) return;
+    row.querySelectorAll('.sg-power-chip').forEach(e => e.remove());
+    row.insertAdjacentHTML('beforeend', sgPdChipsHtml(rt));
+  });
+}
+
 function sgOnCompEdit(el) {
   const cat = el.dataset.cat;
   const idx = parseInt(el.dataset.idx, 10);
@@ -9925,10 +9943,12 @@ function sgOnCompEdit(el) {
     delete sgProjectData[fieldKey][idx][field];
     if (field === 'Limit(C)') sgRefreshLimitCell(cat, idx, el);
     if (field === 'Power(W)') sgRefreshMeasCells(cat, idx, el);
+    if (field !== 'Limit(C)') sgRefreshPdTotals();
     return;
   }
 
   sgProjectData[fieldKey][idx][field] = val;
+  if (field === 'Power(W)' || field === 'Power_RT(W)' || field === 'Qty') sgRefreshPdTotals();
   // 實測小標看「估值＝實測值」與名稱 → Pd、名稱改了就地更新（「✓ 已套用實測值」↔「↧ 套用」）
   if (field === 'Power(W)' || field === 'Power_RT(W)' || field === 'Component') sgRefreshMeasCells(cat, idx, el);
   // TH Via 內徑／Qty 決定元件會不會列進 Thermal Via 頁 → 分頁徽章的數字跟著更新（不重繪任何表格）
@@ -10000,8 +10020,7 @@ function sgRenderLimitSuspectBanner() {
       if (s) list.push({ catKey, idx, name: comp.Component || '(未命名)', value: s.value, note: s.note });
     });
   }
-  el.innerHTML = list.length ? `<div class="sg-lim-sus-banner">⚠ <b>限溫疑似範例值（${list.length} 顆）</b>：這些限溫不像實際規格，可能是從範例或舊資料帶過來還沒改。` +
-    `不影響計算，但限溫偏高會讓 5G-RRU 把散熱器算得偏小，請對照規格書確認。<ul>` +
+  el.innerHTML = list.length ? `<div class="sg-lim-sus-banner">⚠ <b>限溫疑似範例值（${list.length} 顆）</b>：可能是從範例或舊資料帶過來的。限溫偏高，5G-RRU 的散熱器會算得偏小，請對照規格書。<ul>` +
     list.map(x => `<li><b>${escapeHtml(x.name)}</b><span class="cat">${escapeHtml(x.catKey)}</span>　限溫 ${x.value} °C — ${escapeHtml(x.note)}` +
       `<button type="button" onclick="sgConfirmLimitOk('${x.catKey}',${x.idx})">✓ 確認是實際值</button></li>`).join('') + `</ul></div>` : '';
 }
@@ -10920,7 +10939,7 @@ function timLibModelCell(specKey, timType, timModel, timModelGone) {
   if (!TIM_LIB_TYPES.includes(timType)) return '';
   const list = timLibListByType(timType);
   if (!list.length) {
-    return `<div class="tim-model-sub"><span class="tim-model-empty" title="型號庫裡還沒有 ${escapeAttr(timType)} 型號。請按上方工具列的「TIM 型號庫」新增，填 k 值與填縫厚度後這裡就選得到。">型號庫無 ${escapeHtml(timType)} 型號</span></div>`;
+    return `<div class="tim-model-sub"><span class="tim-model-empty" title="型號庫裡還沒有 ${escapeAttr(timType)} 型號。請按上方工具列的「TIM 型號庫」新增，填 k 值與填縫厚度後這裡就選得到。">尚無型號</span></div>`;
   }
   // 型號被刪掉時仍把舊值列出來（標記為已移除），否則畫面會靜默改掉使用者填的內容
   const opts = list.map(r =>
@@ -16279,7 +16298,7 @@ function vdTa() { return vdTaManual !== null ? vdTaManual : vdProjectTa(); }
 // 一列的所有計算值（畫面、Excel 匯出共用，單一事實來源）
 function vdRowCalc(item, ta) {
   const pdVal = item.pd_source === 'rt' ? item.pd_est_rt : item.pd_est;
-  const pdErr = vdCalcRelError(pdVal, item.pd_meas);
+  const pdErr = parseFloat(pdVal) ? vdCalcRelError(pdVal, item.pd_meas) : null;   // 估值沒填會存成 0 → 不可判成「偏低 100%」
   const sim = vdNum(item.temp_sim_cal), meas = vdNum(item.temp_meas);
   const measRise = (meas !== null && ta !== null) ? meas - ta : null;
   const tempDiff = (sim !== null && meas !== null) ? sim - meas : null;
