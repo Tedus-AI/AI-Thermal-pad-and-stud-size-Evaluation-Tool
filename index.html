@@ -6036,12 +6036,13 @@
       <b>型號、k、廠商</b>標「TIM 管理工具」並跟著它更新（開這個視窗時套用新值，按儲存寫入）；
       填縫厚度、預設厚度、備註仍在這裡填。沒有連結的型號照舊由本工具自行維護。<br>
       這份型號庫<b>全工具共用、不屬於任何專案</b>，之後新開的專案也能選用同一份型號。
-      填了 k 值與填縫厚度，5G-RRU 端就能用同一顆 Pad 的真實值算 R_TIM；
+      填了 k 值與填縫厚度，5G-RRU 端就能用同一顆 Pad 的真實 k 算 R_TIM；
       它的 <code>Pad2</code> 選項已移除，不同 k 值的 Pad 一律用「型號」表達。<br>
       <b>兩個厚度不一樣</b>：「預設厚度」是材料原始片厚（Pad 買來 2.5mm），只供規格書參考；
       <b>「填縫厚度」是壓縮後實際填在縫隙裡的厚度</b>，對應 5G-RRU 參數控制台的
       <code>t (Pad)</code> / <code>t (Putty)</code> / <code>t (Grease)</code>，
-      公式為 <code>R_TIM = 填縫厚度 ÷ (k × 接觸面積)</code>。
+      公式為 <code>R_TIM = 厚度 ÷ (k × 接觸面積)</code>。
+      <b>厚度優先用每顆元件的「IC 距離 HSK」</b>，那一欄沒填數字（或「直觸」）時才用這裡的填縫厚度。
       Grease / Putty 沒有原始片厚的概念，兩欄自動同步（可按 <b>✂</b> 解鎖分開填）。
     </p>
     <div style="max-height:52vh;overflow:auto;">
@@ -6051,7 +6052,7 @@
           <th style="width:11%">TIM 類型</th>
           <th style="width:11%" title="導熱係數。對應 5G-RRU 參數控制台的「K (Pad)」/「K (Putty)」/「K (Grease)」">k (W/m·K)</th>
           <th style="width:12%" title="材料原始片厚（如 Pad 買來是 2.5mm）。僅供規格書參考，不進 5G-RRU 的熱阻計算">預設厚度(mm)</th>
-          <th style="width:13%" title="組裝壓縮後實際填在縫隙裡的厚度。這一欄才是 5G-RRU 參數控制台的「t (Pad)」/「t (Putty)」/「t (Grease)」，R_TIM = 填縫厚度 ÷ (k × 接觸面積)">填縫厚度(mm)<span class="tim-lib-req">＊</span></th>
+          <th style="width:13%" title="組裝壓縮後實際填在縫隙裡的厚度。5G-RRU 算 R_TIM 的厚度優先用元件的「IC 距離 HSK」，那一欄沒填數字（或「直觸」）時才用這一欄">填縫厚度(mm)<span class="tim-lib-req">＊</span></th>
           <th style="width:12%">廠商</th>
           <th>備註</th>
           <th style="width:38px"></th>
@@ -6079,7 +6080,7 @@
     <h3 class="lock-modal-title">&#128229; 從 TIM 管理工具帶入</h3>
     <p class="lock-modal-hint" id="tim-cat-hint">
       TIM 管理工具的材料庫（SharePoint：TIM_Manager / Database / tim_catalog.json）。勾選要加入型號庫的材料：
-      型號、k、廠商之後跟著 TIM 管理工具更新；<b>填縫厚度</b>（壓縮後的厚度，5G-RRU 算 R_TIM 用）依設計而定，加入後請在型號庫填寫。
+      型號、k、廠商之後跟著 TIM 管理工具更新；<b>填縫厚度</b>（壓縮後的厚度；元件的「IC 距離 HSK」沒填數字時，5G-RRU 用它算 R_TIM）依設計而定，加入後請在型號庫填寫。
       型號庫已有同名、同類型但沒連結的型號時，會改為<b>連結那一列</b>（不另外新增）。
     </p>
     <input id="tim-cat-q" class="tim-cat-search" type="search" placeholder="搜尋廠商、型號、類型…" oninput="timCatRenderList()">
@@ -8233,13 +8234,13 @@ function renderCategoryTable(catKey, catInfo, items, customItems) {
           <th class="readonly-col power-col">發熱瓦數<br>(W)</th>
           <th class="editable-col heat-source-col"><span class="th2"><span class="th2-a">元件大小<br class="th2-br">(mm)</span><span class="th2-b th2-wide" title="E-PAD 大小（mm）：IC 的散熱焊墊長×寬，不是元件外型尺寸。EE/RF/PWR 頁有填 Thermal Via、或主散熱路徑＝Thermal Via 時必填">E-PAD<br class="th2-br">(mm)</span></span></th>
           <th class="editable-col heat-source-height-col">元件高度<br>max (mm)</th>
-          <th class="editable-col tim-type-col" title="TIM 種類。存檔時寫回共用資料庫的元件欄位（＝5G-RRU 元件清單的「介面材料」）；底下若有選型號會連型號一起寫，5G-RRU 就以該型號的 k 與填縫厚度算 R_TIM"><span class="th2"><span class="th2-a">TIM 類型</span><span class="th2-b"><span class="th2-pre">TIM </span>型號</span></span></th>
+          <th class="editable-col tim-type-col" title="TIM 種類。存檔時寫回共用資料庫的元件欄位（＝5G-RRU 元件清單的「介面材料」）；底下若有選型號會連型號一起寫，5G-RRU 就以該型號的 k 算 R_TIM（厚度用右邊的「IC 距離 HSK」，沒填數字才用型號的填縫厚度）"><span class="th2"><span class="th2-a">TIM 類型</span><span class="th2-b"><span class="th2-pre">TIM </span>型號</span></span></th>
           <th class="editable-col boss-size-col"><span class="th2"><span class="th2-a">凸台模式</span><span class="th2-b"><span class="th2-pre">凸台</span>大小 (mm)</span></span></th>
           <th class="editable-col boss-surface-col">凸台<br>表面處理</th>
           <th class="editable-col tim-thickness-col">TIM 厚度<br>(mm)</th>
           <th class="editable-col tim-size-col">TIM Size<br>(mm)</th>
           <th class="editable-col heat-dir-col" title="元件的主要散熱路徑。存檔時寫成 5G-RRU 元件清單的「導熱方式」（Copper Coin／Thermal Via／IC top／Metal Face／None 同名對應；Metal Face＝金屬散熱面：腔體濾波器、模組底板、法蘭），並決定 Pad 尺寸要帶 E-PAD 大小還是元件大小過去">主散熱路徑</th>
-          <th class="editable-col ic-hsk-col">IC 距離<br>HSK</th>
+          <th class="editable-col ic-hsk-col" title="IC（穿板的元件＝PCB 或銅塊底面）到散熱器的間隙 mm，也就是 TIM 壓縮後的厚度。5G-RRU 算 R_TIM 的厚度用這一欄；沒填或「直觸」才用型號庫的填縫厚度。選 TIM 類型時會自動帶入預設值（Pad 1.7、Putty 0.5），請改成實際間隙">IC 距離<br>HSK</th>
           <th class="editable-col note-col" title="📝 滑過看內容、點一下編輯（灰色＝還沒寫）">備註</th>
         </tr></thead>`;
 
@@ -8341,7 +8342,7 @@ function renderComponentRow(comp, idx, isCustom, catKey, customIdx) {
       `aria-label="備註" onclick="clNoteOpen(this)">📝</button>`;
     // TIM 選型（型號庫）：選了型號 → TIM 厚度改由型號的「預設厚度」帶入並鎖定，
     // 單一事實來源是型號庫，且不再受 TIM_THICKNESS_OPTIONS 固定清單限制
-    // （型號可能是 1.2mm 這種清單裡沒有的值）。5G-RRU 端另取該型號的「填縫厚度」
+    // （型號可能是 1.2mm 這種清單裡沒有的值）。5G-RRU 端取該型號的 k，厚度用「IC 距離 HSK」（沒填數字才用型號的「填縫厚度」）
     // 算 R_TIM —— 兩邊各取所需，詳見 CLAUDE.md。
     const timModel     = spec.timModel || '';
     const timModelRec  = timModel ? timLibFindByModel(timType, timModel) : null;
@@ -10695,7 +10696,7 @@ function sgDeriveFromSpec(comp, spec) {
   const model   = (spec && spec.timModel) ? String(spec.timModel).trim() : '';
   if (timType) {
     // 型號存「名字串」不是內部 id —— 跨工具要看得懂。5G-RRU 的規則：查得到該型號
-    // → 用它的 k 與 gapThickness；否則沿用自己 global_params 的 K_<Type> / t_<Type>。
+    // → 用它的 k；否則沿用自己 global_params 的 K_<Type>。厚度它自己讀 thermal_specs[].icToHSK（沒填數字才用 gapThickness／t_<Type>）。
     if (model) {
       if (comp.TIM_Model !== model) { comp.TIM_Model = model; changed = true; }
     } else if (comp.TIM_Model !== undefined) {
@@ -10871,7 +10872,7 @@ function sgRthSave() {
      - k             導熱係數 W/m·K，對應 5G-RRU 的 K_Pad / K_Putty / K_Grease
      - thickness     「預設厚度」= 材料原始片厚（Pad 買來 2.5mm），僅供規格書參考
      - gapThickness  「填縫厚度」= 壓縮後實際填在縫隙裡的厚度 (mm)
-                     ⚠ 這一欄才是 5G-RRU 算 R_TIM 用的厚度，對應其參數控制台的
+                     ⚠ 元件的「IC 距離 HSK」沒填數字時，5G-RRU 才用這一欄算 R_TIM（2026-12 起，見 CLAUDE.md），對應其
                        t_Pad / t_Putty / t_Grease（calcRow：rt = (t/1000)/(k×面積)）。
                        佐證：5G-RRU 預設 t_Pad=1.7，等於本工具 Tab2 的「IC 距離 HSK」，
                        而不是「TIM 厚度 2.5」—— 它要的是壓縮後的縫隙厚度。
@@ -10948,7 +10949,7 @@ function timLibModelCell(specKey, timType, timModel, timModelGone) {
     ? `<option value="${escapeAttr(timModel)}" selected>${escapeHtml(timModel)}（已從型號庫移除）</option>` : '';
   return `<div class="tim-model-sub${timModelGone ? ' tim-model-gone' : ''}">
     <select class="cell-select" data-comp="${escapeAttr(specKey)}" data-field="timModel"
-      title="從 TIM 型號庫選型。選了之後 TIM 厚度由型號帶入，5G-RRU 則取該型號的 k 值與填縫厚度算 R_TIM"
+      title="從 TIM 型號庫選型。選了之後 TIM 厚度由型號帶入；5G-RRU 取該型號的 k 值算 R_TIM，厚度用「IC 距離 HSK」（沒填數字才用型號的填縫厚度）"
       onchange="onTimModelChange(this)">
       <option value="">— 未選型 —</option>${goneOpt}${opts}
     </select>
@@ -11394,7 +11395,7 @@ function timLibValidate() {
       const tv = parseFloat(r.thickness);
       if (isNaN(tv) || tv < 0) errs.push({ k, field: 'thickness', msg: '型號「' + model + '」的預設厚度不是有效數字' });
     }
-    // 填縫厚度必填：它是 5G-RRU 算 R_TIM 的分子，t=0 會讓 R_TIM 直接變 0（低估熱阻）
+    // 填縫厚度必填：元件的 IC 距離 HSK 沒填數字時它是 5G-RRU 算 R_TIM 的分子，t=0 會讓 R_TIM 直接變 0（低估熱阻）
     const gv = parseFloat(r.gapThickness);
     if (r.gapThickness === '' || r.gapThickness == null || isNaN(gv) || gv <= 0) {
       errs.push({ k, field: 'gapThickness',
@@ -11446,7 +11447,7 @@ async function timLibSave() {
       timType: r.timType || 'Pad',
       k: parseFloat(r.k),
       thickness: (r.thickness === '' || r.thickness == null) ? '' : parseFloat(r.thickness),
-      gapThickness: parseFloat(r.gapThickness),   // 5G-RRU 算 R_TIM 用的厚度（t_Pad 等）
+      gapThickness: parseFloat(r.gapThickness),   // 元件的「IC 距離 HSK」沒填數字時，5G-RRU 算 R_TIM 用的厚度
       gapUnlock: !!r.gapUnlock,
       vendor: String(r.vendor || '').trim(),
       note: String(r.note || '').trim(),
