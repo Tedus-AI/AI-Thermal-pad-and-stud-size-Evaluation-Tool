@@ -30,7 +30,7 @@
       //            rru_result（5G-RRU 存檔時的設計結果：鰭片高、片數（fin_count＝全寬排得下的片數、fin_count_real＝實際長得出來的）、外型、h、η、K_FIN、有效鰭片長涵蓋率 fin_cover、用哪個 h 公式 h_model、基座擴散 base_k／spread_dT（沒算＝null）；熱網路工具 06 唯讀。本工具不讀不寫、原樣保留；
       //                        FR2 專案是兩顆散熱器的形狀 { band:'FR2', ok:false, …, rear, front, radome_mm, stack_top, base_h_mm, rear_cav_mm, front_cav_mm, ant_front_mm }，兩面的鰭片規格（製程、air gap、厚度）、安全係數 margin、基座等效 K base_k 與擴散溫差 spread_dT 在 rear／front 裡）
       // AI-Thermal Tab2 寫: thermal_specs（含 Thermal Via 頁的 thermal_specs[元件].via）, hidden_components,
-      //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize），永遠不寫
+      //                     ⚠ 5G-RRU **唯讀** thermal_specs（3D 元件大小、Thermal Via 逐顆 K_eff：via、epadSize、TIM 厚度：icToHSK），永遠不寫
       //                     param_temp, param_temp_custom（⚠ 5G-RRU **唯讀**：跟它的環境溫度 T_amb 不同時提醒「套用」）,
       //                     param_backoff, param_backoff_rt,
       //                     param_duplex, param_duplex_rt,
@@ -81,8 +81,8 @@
 > **已接上元件**：Tab2「TIM Type」底下的型號下拉會把型號名寫進 `comp.TIM_Model`
 > （見下方「`TIM_Model`：Tab2 的 TIM 選型」）。
 > **5G-RRU 端已接上**（其 PR #76）：`calcRow` 走 `resolveTim(row, g)` —— `TIM_Model` 在
-> `tim_library` 查得到就用該型號的 `k` 與 `gapThickness`，否則 fallback 它自己
-> `global_params` 的 `K_<Type>` / `t_<Type>`；`Pad2` 已從它的 UI 移除（收斂成「`Pad` + 型號」）。
+> `tim_library` 查得到就用該型號的 `k`，否則 fallback 它自己 `global_params` 的 `K_<Type>`；
+> 厚度優先用元件的「IC 距離 HSK」（見下方「兩個厚度不是同一件事」）；`Pad2` 已從它的 UI 移除（收斂成「`Pad` + 型號」）。
 > ⚠ **5G-RRU 只讀不寫 `tim_library`**：新增／修改型號的入口只有本工具 Tab2 的型號庫視窗。
 > 它的參數控制台已把 TIM 的六個 `K_`/`t_` 輸入欄換成一顆「🧪 TIM 型號庫」按鈕，開出來是
 > **唯讀檢視**（列出型號／類型／k／填縫厚度／預設厚度／廠商／備註 ＋ 一個前往本工具的連結），
@@ -118,12 +118,14 @@ materials:[{ id, vendor, model, tim_type, type_label, family:'Pad'|'Putty'|'Grea
 | 欄位 | UI 標題 | 意義 | 對應 5G-RRU |
 |---|---|---|---|
 | `thickness` | 預設厚度(mm) | 材料**原始片厚**（Pad 買來 2.5mm） | 無（僅供規格書參考）|
-| `gapThickness` | 填縫厚度(mm) | **壓縮後實際填在縫隙裡**的厚度 | `t_Pad` / `t_Putty` / `t_Grease` |
+| `gapThickness` | 填縫厚度(mm) | **壓縮後實際填在縫隙裡**的厚度 | `t_Pad` / `t_Putty` / `t_Grease`（元件的「IC 距離 HSK」沒填數字時才用） |
 | `k` | k (W/m·K) | 導熱係數 | `K_Pad` / `K_Putty` / `K_Grease` |
 
-5G-RRU 的 `calcRow` 是 `rt = (ti.t / 1000) / (ti.k × ta)`，`ti.t` 取自型號的 `gapThickness`；
-沒選型號時才 fallback 到該專案 `global_params` 的 `t_<Type>`（單位 mm）。
-**要餵給它的是 `gapThickness`，不是 `thickness`。**
+5G-RRU 的 `calcRow` 是 `rt = (ti.t / 1000) / (ti.k × ta)`。**`ti.t` 優先取 TH/ME 頁每顆元件的「IC 距離 HSK」**
+（`thermal_specs[].icToHSK`，使用者決定 2026-12：同一款 Pad 用在不同元件間隙常常不一樣）；沒填、`直觸` 或不是大於 0 的數字
+→ 型號的 `gapThickness`；沒選型號 → 該專案 `global_params` 的 `t_<Type>`（單位 mm）。`thickness`（片厚）與 TH/ME 頁的「TIM 厚度」都不用。
+⚠ 所以**改「IC 距離 HSK」會改變 5G-RRU 的溫度與體積**（含選 TIM 類型時 `TIM_PRESETS` 自動帶入的 Pad 1.7／Putty 0.5）；
+改這個 key 的格式要兩邊一起改（5G-RRU 的 `timGapOf`）。
 
 > `K_<Type>`/`t_<Type>` 這六個 key 在 5G-RRU 端**仍存在於 `global_params`、仍是 fallback**，
 > 只是它的參數控制台已經沒有輸入欄（改成上面那顆唯讀按鈕）→ 使用者實際看得到、改得動的
